@@ -22,7 +22,12 @@ export function startLamp({ buttons, onChange = () => {} }) {
   /** Put the page in a light. `chosen` says the reader picked it, so it is kept for next time. */
   function apply(theme, { chosen }) {
     root.dataset.theme = theme;
-    buttons.forEach((button) => button.setAttribute('aria-pressed', String(theme === 'uv')));
+    buttons.forEach((button) => {
+      button.setAttribute('aria-pressed', String(theme === 'uv'));
+      if (button.dataset.lampDay && button.dataset.lampUv) {
+        button.textContent = theme === 'uv' ? button.dataset.lampUv : button.dataset.lampDay;
+      }
+    });
     if (themeMeta) themeMeta.setAttribute('content', PAPER[theme]);
     // A light nobody picked is not kept: such a reader goes on following their system's light or dark setting.
     if (!chosen) return;
