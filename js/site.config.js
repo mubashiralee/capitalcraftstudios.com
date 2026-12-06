@@ -26,7 +26,7 @@ export const SITE = Object.freeze({
     Object.freeze({ label: 'Money Tycoon', target: '#money-tycoon', orbit: 0, gem: 'mt' }),
     Object.freeze({ label: 'Domino Reactor', target: '#domino-reactor', orbit: 0, gem: 'dr' }),
     Object.freeze({ label: 'Orchestration Hub', target: '#orchestration-hub', orbit: 0, gem: 'hub' }),
-    Object.freeze({ label: 'CapitalCraft Books', target: '#capitalcraft-books', orbit: 0, gem: 'bk' }),
+    Object.freeze({ label: 'Capitalcraft Books', target: '#capitalcraft-books', orbit: 0, gem: 'bk' }),
     Object.freeze({ label: 'Apps', target: '#apps', orbit: 1 }),
     Object.freeze({ label: 'Games', target: '#games', orbit: 1 }),
     Object.freeze({ label: 'Websites', target: '#websites', orbit: 1 }),

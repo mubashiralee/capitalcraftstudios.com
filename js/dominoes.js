@@ -401,6 +401,7 @@ export function startDominoes({ stage, canvas, controls, button, tally, totals, 
       each.setAttribute('aria-pressed', String(each.getAttribute(attribute) === key));
     }
   };
+  const designName = designs.querySelector('[data-design-name]');
 
   function wear(design, atOnce = false) {
     if (design === wearing) return;
@@ -408,6 +409,7 @@ export function startDominoes({ stage, canvas, controls, button, tally, totals, 
     wearing = design;
     swapped = atOnce || reduceMotion.matches ? 1 : 0;
     pressed(designs, 'data-design', design.key);
+    if (designName) designName.textContent = design.name;
     stale = true;
   }
 
@@ -808,6 +810,7 @@ export function startDominoes({ stage, canvas, controls, button, tally, totals, 
     if (!picked) return;
     const design = designOf(picked.dataset.design);
     wear(design);
+    status.textContent = `Domino material: ${design.name}.`;
     wake();
     try {
       localStorage.setItem(SAVED, design.key);
@@ -908,6 +911,7 @@ export function startDominoes({ stage, canvas, controls, button, tally, totals, 
   }
   const remembered = DESIGNS.find((design) => design.key === saved);
   if (remembered) wear(remembered, true);
+  if (designName) designName.textContent = wearing.name;
   new ResizeObserver(size).observe(stage);
   stage.classList.add('is-live');
   controls.hidden = false;

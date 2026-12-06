@@ -89,7 +89,7 @@ const steady = (t) => t; // a pen moves at one speed
 // film's own timeline (which of the ten lines is drawn when) is worked out in
 // js/film.js. The film is the lines and nothing else: the seal's stone is let
 // go when it ends, and keeps its own time (see STONE below).
-const FILM = { open: 8100, redraw: 6750, rewind: 520 };
+const FILM = { open: 4800, redraw: 4200, rewind: 460 };
 
 // The seal's stone (js/drop.js). It is let go the moment the last line is done
 // and falls, wobbles and settles in its own time: a stone takes as long to fall
@@ -105,9 +105,7 @@ const ORNAMENT = { band: { duration: 1300, pens: true }, rosette: { duration: 11
 // The speed bar. It counts in doublings: -2 is a quarter of normal speed, 0 is
 // normal, 2 is four times. Close to the middle it settles on normal.
 // `normal` is the pace of the bar's middle: the times in FILM are divided by
-// it, so at 1 the opening film runs for about 9 seconds. (For a while it was
-// 0.54, a slower pace the owner picked; on 15 November 2026 the owner asked for
-// the middle back.) The key is renumbered whenever `normal` changes, so that a
+// it, so at 1 the opening film runs for about 4.8 seconds before the seal settles. The key is renumbered whenever `normal` changes, so that a
 // setting saved against the old middle is not read against the new one.
 const SPEED = { slowest: -2, fastest: 2, settle: 0.12, normal: 1, key: 'cc-speed-3' };
 
@@ -992,7 +990,7 @@ function boot() {
     startHub({ slab: one('[data-hub-slab]'), stage: one('[data-hub]'), button: one('[data-hub-approve]'), status: one('[data-hub-status]') }),
   );
   if (hub) one('[data-hub-controls]').hidden = false;
-  start('The CapitalCraft Books card', () => startBooks({ stage: one('[data-books]'), status: one('[data-books-status]') }));
+  start('The Capitalcraft Books card', () => startBooks({ stage: one('[data-books]'), status: one('[data-books-status]') }));
 
   showEdition(chosen.serial, chosen.origin);
   layout();
@@ -1046,6 +1044,31 @@ function boot() {
   redrawButton.addEventListener('click', redraw);
   sealButton.addEventListener('click', redraw);
   copyButton.addEventListener('click', copyLink);
+
+  const contactStatus = one('[data-contact-status]');
+  for (const button of all('[data-copy-mail]')) {
+    button.addEventListener('click', async () => {
+      const address = button.dataset.copyMail;
+      if (!address) return;
+      try {
+        await navigator.clipboard.writeText(address);
+        flash(button, 'Copied');
+        if (contactStatus) contactStatus.textContent = `Copied ${address} to clipboard.`;
+      } catch (error) {
+        console.info('Clipboard unavailable:', error.name);
+        const link = button.closest('li')?.querySelector('.contact__mail');
+        if (link) {
+          const range = document.createRange();
+          range.selectNodeContents(link);
+          const selection = getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+        }
+        flash(button, 'Selected');
+        if (contactStatus) contactStatus.textContent = `${address} selected for copying.`;
+      }
+    });
+  }
 
   setSpeed(recallSpeed());
   speedBar.addEventListener('input', () => setSpeed(Number(speedBar.value)));

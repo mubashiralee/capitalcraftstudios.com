@@ -55,3 +55,23 @@ test('with reduced motion nothing transitions at all, so a size read straight af
   assert.match(reduced, /transition-delay:\s*0s\s*!important/);
   assert.doesNotMatch(reduced, /transition-duration:\s*0?\.\d+m?s/);
 });
+
+test('stacked sheets keep ascending z-index, isolated GPU layers, and hide covered sheets', () => {
+  const sheets = read('js/sheets.js');
+  const css = read('css/site.css');
+  assert.match(sheets, /el\.style\.zIndex = String\(index \+ 1\)/);
+  assert.match(sheets, /foot\.style\.zIndex = String\(sheets\.length \+ 1\)/);
+  assert.match(css, /\.has-stack \.sheet \{[^}]*will-change:\s*transform;[^}]*transform:\s*translateZ\(0\)/);
+  assert.match(css, /\.has-stack \.sheet\[data-covered\] \{[^}]*visibility:\s*hidden;/);
+});
+
+test('interactive Capitalcraft Books broadsheet classes are styled and WCAG AA text tokens avoid low-alpha fades', () => {
+  const siteCss = read('css/site.css');
+  const appCss = read('css/phone-app.css');
+  for (const cls of ['bk__modes', 'bk__tab', 'bk__filters', 'bk__filter', 'bk__tb', 'bk__ai-bar', 'bk__ai-panel', 'bk__draft', 'bk__pillars']) {
+    assert.ok(new RegExp(`\\.${cls}(?![\\w-])`).test(siteCss), `css/site.css is missing .${cls}`);
+  }
+  const alpha = appCss.match(/--text-3:\s*rgb\(242 244 248 \/ ([0-9.]+)\)/);
+  assert.ok(alpha && Number(alpha[1]) >= 0.65, 'phone app --text-3 alpha must clear AA contrast');
+  assert.doesNotMatch(siteCss, /\.mt__tab\s*\{[^}]*opacity:\s*0?\.[0-5]/);
+});

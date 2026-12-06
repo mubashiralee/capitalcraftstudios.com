@@ -6,9 +6,28 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { ACCOUNTS, ENTRIES, balanced, behind, pounds, statement } from '../js/books.js';
+import {
+  ACCOUNTS,
+  ACCOUNT_KIND,
+  ENTRIES,
+  VAULT_ALIASES,
+  balanced,
+  behind,
+  behindAccount,
+  explain,
+  filterEntries,
+  maskName,
+  maskText,
+  pounds,
+  projects,
+  solvency,
+  statement,
+  trialBalance,
+} from '../js/books.js';
 
 const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const booksScript = readFileSync(new URL('../js/books.js', import.meta.url), 'utf8');
+const booksViewScript = readFileSync(new URL('../js/books-view.js', import.meta.url), 'utf8');
 const figure = (lines, key) => lines.find((line) => line.key === key).pence;
 
 test('the statement the page comes with (before any script runs) shows the same figures as the sample books', () => {
@@ -119,4 +138,135 @@ test('pence are written as pounds, with commas, two places and a true minus sign
   assert.equal(pounds(-5), '−0.05');
   assert.throws(() => pounds(12.5), RangeError, 'half a penny');
   assert.throws(() => pounds(Number.NaN), RangeError);
+});
+
+test('every chart account has an explicit normal-side classification', () => {
+  assert.deepEqual(Object.keys(ACCOUNT_KIND).sort(), Object.keys(ACCOUNTS).sort());
+});
+
+test('solvency computes Safe-to-Spend net of bills, VAT, and 19% Corp. Tax with every ledger line tying to entries', () => {
+  const solv = solvency();
+  assert.equal(solv.bank, 252100);
+  assert.equal(solv.debtors, 1296000);
+  assert.equal(solv.creditors, 303800);
+  assert.equal(solv.vatOwed, 203800);
+  assert.equal(solv.profit, 1040500);
+  assert.equal(solv.corpTax, 197695);
+  assert.equal(solv.grossLiquidity, 1548100);
+  assert.equal(solv.reservedOutflows, 705295);
+  assert.equal(solv.safeToSpend, 842805);
+  assert.equal(solv.grossLiquidity - solv.reservedOutflows, solv.safeToSpend);
+
+  for (const item of solv.lines) {
+    if (item.drillable) {
+      const rows = behindAccount(item.account);
+      assert.ok(rows.length >= 2, `${item.account} has entries behind it`);
+      assert.equal(rows.reduce((sum, r) => sum + r.pence, 0), item.pence, `${item.account} ties to entries`);
+    }
+  }
+  assert.throws(() => behindAccount('Nonexistent'), RangeError);
+});
+
+test('solvency handles reclaimable VAT and zero/negative profit safely', () => {
+  const lossEntries = [
+    {
+      id: 'loss-1',
+      day: 4,
+      what: 'Software bill with input VAT',
+      project: 'Studio',
+      lines: [
+        { account: 'Software', debit: 100000, credit: 0 },
+        { account: 'VAT', debit: 20000, credit: 0 },
+        { account: 'Creditors', debit: 0, credit: 120000 },
+      ],
+    },
+  ];
+  const solv = solvency(lossEntries);
+  assert.equal(solv.vatBalance, -20000);
+  assert.equal(solv.vatOwed, 0);
+  assert.equal(solv.profit, -100000);
+  assert.equal(solv.corpTax, 0);
+  assert.equal(solv.safeToSpend, -120000);
+});
+
+test('trial balance balances exactly across all 11 accounts with Diff 0.00', () => {
+  const tb = trialBalance();
+  assert.equal(tb.rows.length, 11);
+  assert.equal(tb.totalDebit, 2037600);
+  assert.equal(tb.totalCredit, 2037600);
+  assert.equal(tb.diff, 0);
+  assert.equal(tb.balanced, true);
+
+  for (const row of tb.rows) {
+    const entriesTotal = behindAccount(row.account).reduce((sum, each) => sum + each.pence, 0);
+    const signedFromTb = ACCOUNT_KIND[row.account] === 'income' || ACCOUNT_KIND[row.account] === 'liability'
+      ? row.credit - row.debit
+      : row.debit - row.credit;
+    assert.equal(signedFromTb, entriesTotal, `${row.account} TB net equals behindAccount total`);
+  }
+
+  const broken = [{ id: 'bad', day: 1, what: 'Unbalanced', project: 'Studio', lines: [{ account: 'Bank', debit: 100, credit: 0 }] }];
+  const badTb = trialBalance(broken);
+  assert.equal(badTb.balanced, false);
+  assert.equal(badTb.diff, 100);
+});
+
+test('project filtering slices P&L and behind() exactly and sums back to the whole statement', () => {
+  const names = projects();
+  assert.deepEqual(names, ['Client website', 'Mobile game', 'Studio', 'Client CRM']);
+  assert.equal(filterEntries('all').length, ENTRIES.length);
+
+  const whole = statement();
+  for (const figKey of ['income', 'cost', 'overheads', 'profit']) {
+    let projectSum = 0;
+    for (const name of names) {
+      const scopedStmt = statement(ENTRIES, name);
+      const figVal = figure(scopedStmt, figKey);
+      projectSum += figVal;
+      if (figKey !== 'profit') {
+        const behindSum = behind(figKey, ENTRIES, name).reduce((sum, r) => sum + r.pence, 0);
+        assert.equal(behindSum, figVal, `${name} ${figKey} behind() ties to statement`);
+      }
+    }
+    assert.equal(projectSum, figure(whole, figKey), `projects sum to ${figKey}`);
+  }
+});
+
+test('Capitalcraft AI explain() derives figures from entries, masks names via PseudonymVault, and stages draft approval', () => {
+  for (const view of ['solvency', 'pnl', 'tb']) {
+    const unmasked = explain(view, 'all', false);
+    assert.ok(unmasked.summary.length > 20);
+    assert.ok(unmasked.points.length >= 2);
+    assert.equal(unmasked.draft.amountPence, 203800);
+    assert.equal(unmasked.draft.approved, false);
+    assert.equal(unmasked.draft.actionLabel, 'Approve');
+
+    const masked = explain(view, 'all', true);
+    for (const realName of Object.keys(VAULT_ALIASES)) {
+      assert.ok(!masked.scopeLabel.includes(realName), `${view} scopeLabel leaks ${realName}`);
+      assert.ok(!masked.summary.includes(realName), `${view} summary leaks ${realName}`);
+      for (const point of masked.points) {
+        assert.ok(!point.includes(realName), `${view} point leaks ${realName}`);
+      }
+    }
+  }
+
+  const crmMasked = explain('pnl', 'Client CRM', true);
+  assert.match(crmMasked.scopeLabel, /Customer_1/);
+  assert.match(crmMasked.summary, /Customer_1/);
+  assert.equal(maskName('Client CRM', true), 'Customer_1');
+  assert.equal(maskText('Check Client CRM and Client website', true), 'Check Customer_1 and Customer_2');
+
+  const approved = explain('solvency', 'all', false, { draftApproved: true });
+  assert.equal(approved.draft.approved, true);
+  assert.equal(approved.draft.actionLabel, 'Approved · Undo');
+  assert.match(approved.draft.detail, /2,038\.00/);
+
+  assert.throws(() => explain('unknown', 'all', false), RangeError);
+});
+
+test('books.js and books-view.js stay pure/CSP-safe with no inline style strings or external fetches', () => {
+  assert.doesNotMatch(booksScript, /\b(?:document|window|fetch|XMLHttpRequest)\b/);
+  assert.doesNotMatch(booksViewScript, /\b(?:eval|Function|fetch|XMLHttpRequest)\b/);
+  assert.doesNotMatch(booksViewScript, /\.style\.cssText|setAttribute\(\s*['"]style['"]/);
 });

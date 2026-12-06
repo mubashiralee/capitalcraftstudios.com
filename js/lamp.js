@@ -24,8 +24,14 @@ export function startLamp({ buttons, onChange = () => {} }) {
     root.dataset.theme = theme;
     buttons.forEach((button) => {
       button.setAttribute('aria-pressed', String(theme === 'uv'));
+      const fallbackText = theme === 'uv' ? 'Daylight' : 'UV light';
       if (button.dataset.lampDay && button.dataset.lampUv) {
         button.textContent = theme === 'uv' ? button.dataset.lampUv : button.dataset.lampDay;
+      } else if (button.classList.contains('lamp')) {
+        const textNode = [...button.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+        if (textNode) textNode.textContent = `\n      ${fallbackText}\n    `;
+      } else if (button.classList.contains('dock__lamp')) {
+        button.setAttribute('aria-label', fallbackText);
       }
     });
     if (themeMeta) themeMeta.setAttribute('content', PAPER[theme]);

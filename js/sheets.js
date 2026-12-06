@@ -32,6 +32,7 @@ function draw(name, attributes = {}) {
 export function startSheets({ main, top, foot = null }) {
   const root = document.documentElement;
   const sheets = [...main.querySelectorAll(':scope > .sheet')].map((el, index, all) => {
+    el.style.zIndex = String(index + 1);
     let shade = null;
     if (index < all.length - 1) {
       shade = document.createElement('div');
@@ -42,6 +43,11 @@ export function startSheets({ main, top, foot = null }) {
     return { el, shade, cover: -1, covered: false, chapter: el.dataset.chapter ?? '' };
   });
   if (sheets.length < 2) throw new Error(`A stack needs two sheets or more; this page has ${sheets.length}.`);
+  if (foot) {
+    foot.style.position = 'relative';
+    foot.style.zIndex = String(sheets.length + 1);
+  }
+  let pendingFocus = null;
 
   // ---- The dock ----------------------------------------------------------
 
@@ -206,6 +212,12 @@ export function startSheets({ main, top, foot = null }) {
         sheet.covered = covered;
         sheet.el.toggleAttribute('data-covered', covered);
         sheet.el.dispatchEvent(new CustomEvent('sheetcover', { detail: { covered } }));
+        if (!covered && pendingFocus && sheet.el.contains(pendingFocus)) {
+          const focusTarget = pendingFocus;
+          pendingFocus = null;
+          if (!focusTarget.hasAttribute('tabindex')) focusTarget.setAttribute('tabindex', '-1');
+          focusTarget.focus({ preventScroll: true });
+        }
       }
     });
 
@@ -281,10 +293,17 @@ export function startSheets({ main, top, foot = null }) {
 
   function go(target, { glide }) {
     going = true;
+    const targetSheet = sheets.find((sheet) => sheet.el.contains(target));
     window.scrollTo({ top: placeOf(target), behavior: glide && !reduceMotion.matches ? 'smooth' : 'instant' });
-    // Take the keyboard there too, so Tab carries on from the new place.
-    if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
-    target.focus({ preventScroll: true });
+    // Covered sheets stay hidden for GPU isolation until scrolled back into view; hand off focus once uncovered.
+    if (targetSheet?.covered) {
+      pendingFocus = target;
+    } else {
+      pendingFocus = null;
+      // Take the keyboard there too, so Tab carries on from the new place.
+      if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
     going = false;
   }
 
