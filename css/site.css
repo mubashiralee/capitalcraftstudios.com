@@ -25,7 +25,6 @@
   --ink-soft: #48554e;
   --rule: rgb(13 26 20 / 0.15);
   --rule-strong: rgb(13 26 20 / 0.32);
-  --dock-glint: rgb(255 255 255 / 0.86);
   --surface-glint: rgb(255 255 255 / 0.65);
   --focus: #1d2f7a;
 
@@ -70,8 +69,10 @@
   --step-lede: clamp(1.125rem, 0.9rem + 0.8vw, 1.375rem);
   --step-3: clamp(1.25rem, 1rem + 0.9vw, 1.6rem);
   --step-2: clamp(1.5rem, 1rem + 1.9vw, 2.4rem);
-  --step-1: clamp(2.1rem, 1.1rem + 4.2vw, 4.25rem);
-  --step-0: clamp(2.9rem, 0.6rem + 8.4vw, 7.5rem);
+  /* The two largest sizes answer to the window's height as well as its width, so that a laptop's
+     shallow window still holds what a tall one does. Above about 900px high the width alone decides. */
+  --step-1: clamp(2.1rem, min(1.1rem + 4.2vw, 8.2vh), 4.25rem);
+  --step-0: clamp(2.9rem, min(0.6rem + 8.4vw, 13.6vh), 7.5rem);
 }
 
 :root[data-theme="uv"] {
@@ -83,7 +84,6 @@
   --ink-soft: #aca6da;
   --rule: rgb(236 233 255 / 0.16);
   --rule-strong: rgb(236 233 255 / 0.36);
-  --dock-glint: rgb(255 255 255 / 0.14);
   --surface-glint: rgb(255 255 255 / 0.1);
   --focus: #ff8a4c;
 
@@ -166,6 +166,10 @@ a {
 }
 
 button {
+  /* A button comes with the browser's own border, two pixels of bevel: light along the top and
+     left, grey along the bottom and right. The run button, the approve button and the six
+     material samples wore it, having no border of their own to put in its place. */
+  border: 0;
   font: inherit;
   color: inherit;
   cursor: pointer;
@@ -175,6 +179,11 @@ button {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
   border-radius: 6px;
+}
+
+/* Selected words are marked in the ink of the sheet they are on. */
+::selection {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 [id] {
@@ -191,11 +200,25 @@ button {
   white-space: nowrap;
 }
 
+/* A figure is set in numerals of one width, and this typeface's numeral of that width has a slash
+   through its zero, with no feature to take the slash out. So each zero of a figure is the ordinary
+   numeral instead (js/figures.js puts it in a span), drawn in to the cell the others keep. The
+   ordinary zero is a hair wider than the cell (1ch is its width), and the margin takes the
+   difference back. --figure-cell is the width of a cell: 0.6em at the typeface's normal width, and
+   more where the type is set wider. A zero is only ever drawn in, never pushed out, so a stand-in
+   typeface is left as it is. Two zeros side by side are not kerned apart, or the cells would not hold. */
+.zero {
+  margin-inline-end: min(0px, calc(var(--figure-cell, 0.6em) - 1ch));
+  font-kerning: none;
+  font-variant-numeric: normal;
+}
+
 .skip {
   position: absolute;
   left: var(--gutter);
   top: 12px;
-  z-index: 20;
+  /* Above the header (30): shown, it stands where the logo is, and the logo lay over its words. */
+  z-index: 40;
   padding: 10px 16px;
   border-radius: 999px;
   background: var(--ink);
@@ -220,6 +243,14 @@ h2 {
 
 h2 {
   font-size: var(--step-1);
+}
+
+/* A word too long for its line breaks there. Left whole it ran past the edge of its sheet, which
+   cuts it off: "Orchestration" in a heading, at twice the text size on a phone. This is for the
+   page's own headings and running text. Figures never break (see ".bk__figure"), and the app in
+   the phones is a picture of a screen, which keeps its lines. */
+:where(h1, h2, h3, p, li, dt, dd):not(.mt__app *) {
+  overflow-wrap: break-word;
 }
 
 .no-js [data-lamp] {
@@ -302,7 +333,9 @@ h3 {
 /* ---------- Header and dock ----------
    At the top of the page: the logo, the chapter links and the lamp. Once the
    page has moved, the logo and lamp step back and the links become the dock:
-   one capsule that stays with you, with the bold C and the lamp inside it. */
+   one capsule that stays with you, with the bold C and the lamp inside it.
+   The capsule is made of the sheet it lies over: dark glass on a dark sheet,
+   pale glass on a pale one (js/sheets.js hands it that sheet's colours). */
 
 .top {
   position: absolute;
@@ -394,6 +427,13 @@ h3 {
 }
 
 .dock {
+  /* What it wears: its glass, the ink on that glass, and the ground it lies
+     over. js/sheets.js hands it those of the sheet under it (see ".sheet").
+     Until it has, the page's own. */
+  --dial-glass: var(--paper-raised);
+  --dial-ink: var(--ink);
+  --ground: var(--paper);
+
   position: absolute;
   left: 50%;
   top: 11px;
@@ -402,18 +442,25 @@ h3 {
   max-width: calc(100% - 2 * var(--gutter));
   padding: 3px;
   border-radius: 999px;
+  color: var(--dial-ink);
   translate: -50% 0;
-  transition: background-color 280ms ease, box-shadow 280ms ease, opacity 220ms ease, visibility 0s;
+  transition: background-color 280ms ease, color 280ms ease, box-shadow 280ms ease, opacity 220ms ease, visibility 0s;
 }
 
 .top[data-scrolled="true"] .dock {
-  background: color-mix(in srgb, var(--paper-raised) 80%, transparent);
+  background: color-mix(in srgb, var(--dial-glass) 80%, transparent);
+  /* A glint along the top edge and a hairline all round, both worked out from what it wears. */
   box-shadow:
-    inset 0 1px 0 var(--dock-glint),
-    inset 0 0 0 1px var(--rule),
+    inset 0 1px 0 color-mix(in oklab, var(--dial-glass) 78%, #ffffff),
+    inset 0 0 0 1px color-mix(in srgb, var(--dial-ink) 15%, transparent),
     0 14px 34px -16px rgb(0 0 0 / 0.5);
   -webkit-backdrop-filter: blur(20px) saturate(1.7);
   backdrop-filter: blur(20px) saturate(1.7);
+}
+
+/* The page's own focus colour is chosen for the page's paper, and the dock may be lying on something else. */
+.dock :focus-visible {
+  outline-color: var(--dial-ink);
 }
 
 .dock__rail {
@@ -448,16 +495,41 @@ h3 {
   white-space: nowrap;
 }
 
+/* The keyboard's ring on a name. The rail cuts off whatever lies outside it, and the lit copy
+   below lies over whatever is inside, so the ring is drawn within the name and above the lit copy.
+   On the chapter you are in it lies on the lit copy's ink, and takes the ground's colour instead. */
+.dock__list a {
+  position: relative;
+}
+
+.dock__list a:focus-visible {
+  outline: none;
+}
+
+.dock__list a:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  z-index: 1;
+  border-radius: inherit;
+  outline: 2px solid var(--dial-ink);
+  pointer-events: none;
+}
+
+.dock__list a[aria-current]:focus-visible::after {
+  outline-color: var(--ground);
+}
+
 /* The lit copy: the same list in ink, cut down to the chapter you are in.
    Moving the cut slides the light from one name to the next. */
 .dock__list--lit {
   position: absolute;
   inset: 0 auto 0 0;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--dial-ink);
+  color: var(--ground);
   pointer-events: none;
   clip-path: inset(0 100% 0 0 round 999px);
-  transition: clip-path 460ms var(--ease-out);
+  transition: clip-path 460ms var(--ease-out), background-color 280ms ease, color 280ms ease;
 }
 
 .dock__home,
@@ -501,7 +573,7 @@ h3 {
   .dock__list a:hover,
   .dock__home:hover,
   .dock__lamp:not([aria-pressed="true"]):hover {
-    background: color-mix(in srgb, var(--ink) 9%, transparent);
+    background: color-mix(in srgb, var(--dial-ink) 9%, transparent);
   }
 
   .lamp:not([aria-pressed="true"]):hover {
@@ -518,13 +590,13 @@ h3 {
     translate: none;
     opacity: 0;
     visibility: hidden;
-    transition: background-color 280ms ease, box-shadow 280ms ease, opacity 200ms ease, visibility 0s 200ms;
+    transition: background-color 280ms ease, color 280ms ease, box-shadow 280ms ease, opacity 200ms ease, visibility 0s 200ms;
   }
 
   .top[data-scrolled="true"] .dock {
     opacity: 1;
     visibility: visible;
-    transition: background-color 280ms ease, box-shadow 280ms ease, opacity 220ms ease, visibility 0s;
+    transition: background-color 280ms ease, color 280ms ease, box-shadow 280ms ease, opacity 220ms ease, visibility 0s;
   }
 
   .dock__rail {
@@ -533,20 +605,23 @@ h3 {
     mask-image: none;
   }
 
+  /* Narrower than on a wide screen, to fit five names between them; no shorter, for a thumb. */
   .dock__home,
   .dock__lamp {
     width: 38px;
-    height: 40px;
+    height: 44px;
   }
 
+  /* At least as wide as the rail, so that room to spare goes between the names. (This was written
+     max(100%, max-content), which no browser reads: a size by keyword cannot go in max().) */
   .dock__list {
-    width: max(100%, max-content);
+    min-width: 100%;
     justify-content: space-between;
   }
 
   .dock__list a,
   .dock__list span {
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 5.5px;
     font-size: 0.765rem;
     font-stretch: 98%;
@@ -558,13 +633,42 @@ h3 {
   }
 }
 
+/* The five names need 259px of rail as set above, and a 375px screen gave them 261px: a fit by two
+   pixels, and on a 360px screen the last name was cut short with nothing to show there was more.
+   Under 390px the dock reaches nearer the screen's edges and its names close up a little; on the
+   narrowest phones they are set a size down as well. */
+@media (max-width: 389px) {
+  .dock {
+    left: 8px;
+    right: 8px;
+  }
+
+  .dock__list a,
+  .dock__list span {
+    padding: 0 5px;
+  }
+}
+
+@media (max-width: 359px) {
+  .dock__home,
+  .dock__lamp {
+    width: 34px;
+  }
+
+  .dock__list a,
+  .dock__list span {
+    padding: 0 3.5px;
+    font-size: 0.7rem;
+  }
+}
+
 /* ---------- Hero ---------- */
 
 .hero {
   position: relative;
   isolation: isolate;
   display: grid;
-  min-height: max(100svh, 680px);
+  min-height: max(100svh, 640px);
   overflow: clip;
 }
 
@@ -642,7 +746,8 @@ html:not(.has-plate) .hero__front {
   width: 100%;
   max-width: calc(var(--wide) + 2 * var(--gutter));
   margin-inline: auto;
-  padding: 104px var(--gutter) 36px;
+  /* 104px and 36px in a window 900px high or more; a shallower one gives some of each back. */
+  padding: clamp(76px, 11.5vh, 104px) var(--gutter) clamp(14px, 9.2vh - 46px, 36px);
   pointer-events: none; /* so the bodies underneath can be pointed at and pressed */
 }
 
@@ -661,7 +766,8 @@ html:not(.has-plate) .hero__front {
   grid-column: 1 / span 7;
   grid-row: 1;
   align-self: center;
-  padding-bottom: clamp(0px, 6vh, 72px);
+  /* The air under the buttons is the first thing a shallow window gives up: all of it by 657px high. */
+  padding-bottom: clamp(0px, min(6vh, 22.2vh - 146px), 72px);
 }
 
 h1 {
@@ -708,7 +814,13 @@ h1 .line {
   margin-inline: auto;
 }
 
-html:not(.has-plate) .hero__slot {
+/* The slot keeps the plate's room from the first frame. On a slow connection the scripts that draw
+   the plate arrive seconds after the page, and the words beside the slot must not move when they
+   do. It gives the room up only where there will be no plate: a page with no script, and one
+   whose plate could not be built (main.js marks that page "no-plate" and stands the still plate
+   here). */
+html.no-js .hero__slot,
+html.no-plate .hero__slot {
   aspect-ratio: auto;
 }
 
@@ -725,7 +837,17 @@ html:not(.has-plate) .hero__slot {
   display: none;
 }
 
+/* Until the scripts have drawn an edition there is nothing to say about one, and nothing for its
+   buttons to do. The block is unseen until then and keeps its room: the line of a fresh visit is
+   in the page's markup, and the serial's line and the speed bar have theirs. It arrives with its
+   edition (see "Arrival"), and the words above it stay where they are. */
+.js:not(.has-edition) .edition {
+  visibility: hidden;
+}
+
 .edition__serial {
+  /* The room of its line, before the serial is written in: the last numeral is 1.6 times 1.0625rem. */
+  min-height: 1.7rem;
   color: var(--accent);
   font-stretch: 112%;
   font-weight: 650;
@@ -735,6 +857,7 @@ html:not(.has-plate) .hero__slot {
 /* Banknote serials climb in size from the first numeral to the last. */
 .serial {
   display: inline-flex;
+  flex-wrap: wrap; /* at very large text sizes the numerals go under the letters */
   align-items: baseline;
   gap: 0.5ch;
   font-size: 1.0625rem;
@@ -757,6 +880,19 @@ html:not(.has-plate) .hero__slot {
 .edition__note {
   color: var(--ink-soft);
   font-size: var(--step-small);
+  text-wrap: pretty;
+}
+
+/* The line has two wordings: one for a fresh visit, and a longer one for an edition that came by a
+   link. The page comes with the first, to keep its room until the scripts arrive. On a window
+   between 303 and 332px wide the first fitted on one line and the second took two, and the words
+   above moved when the scripts wrote it. On the narrowest phones both now stand on two lines,
+   sentence over sentence. */
+@media (max-width: 339px) {
+  .edition__note {
+    max-width: 12.5rem;
+    text-wrap: balance;
+  }
 }
 
 .edition__actions {
@@ -765,6 +901,16 @@ html:not(.has-plate) .hero__slot {
   align-items: center;
   gap: 4px 8px;
   margin-top: 8px;
+}
+
+/* In a window of two columns that is taller than 800px the arrow stands in the middle of the foot
+   (see .onward), 26px to either side of the window's middle, which is where this block's column
+   ends. The row stops 12px short of the arrow, and the speed bar goes to a line of its own a
+   little sooner than it would. In a window about 1,000px wide it ran under the arrow. */
+@media (min-width: 900px) and (min-height: 800.01px) {
+  .edition__actions {
+    max-width: calc(100% - 38px);
+  }
 }
 
 /* The speed bar: how fast the plate is drawn, and turns once it is. */
@@ -780,7 +926,9 @@ html:not(.has-plate) .hero__slot {
   font-weight: 600;
 }
 
-html:not(.has-plate) .speed {
+/* With no plate there is no drawing to set the speed of. (Before the scripts arrive the bar is
+   unseen with the rest of the edition, and keeps its room.) */
+html.no-plate .speed {
   display: none;
 }
 
@@ -1111,8 +1259,11 @@ html:not(.has-plate) .speed {
   transition: transform 160ms var(--ease-out), background-color 320ms ease, color 320ms ease, box-shadow 240ms ease;
 }
 
-/* On a narrow screen the middle of the foot is where the page's own buttons sit. */
-@media (max-width: 699px) {
+/* Under 900px the page is one column, and the middle of the foot is where its own controls sit:
+   on a tablet held upright the arrow stood on the hero's speed bar. In a shallow window a sheet is
+   taller than the window, and the middle of the foot is where its words pass. Either way the arrow
+   stands in the corner. */
+@media (max-width: 899px), (max-height: 800px) {
   .onward {
     inset-inline: auto 12px;
     bottom: calc(12px + env(safe-area-inset-bottom, 0px));
@@ -1127,6 +1278,12 @@ html:not(.has-plate) .speed {
 
 .onward:active {
   transform: scale(0.94);
+}
+
+/* The keyboard's ring is in the ink the arrow wears, which is chosen to show on whatever lies
+   under it. In the page's own navy it could not be seen over a dark sheet. */
+.onward:focus-visible {
+  outline-color: var(--dial-ink);
 }
 
 .onward__dial {
@@ -1201,9 +1358,10 @@ html:not(.has-plate) .speed {
 }
 
 .sheet {
-  /* What this sheet is made of, and what the next arrow wears while it lies
-     over this sheet: its glass, its arrow and the ink of its ring. js/sheets.js
-     hands those three to the arrow. A sheet with colours of its own says so. */
+  /* What this sheet is made of, and what the dock and the next arrow wear
+     while they lie over it: their glass, the ink on that glass, and the ink of
+     the arrow's ring. js/sheets.js hands them over. A sheet with colours of its
+     own says so. */
   --ground: var(--paper);
   --dial-glass: var(--paper-raised);
   --dial-ink: var(--ink);
@@ -1221,6 +1379,9 @@ html:not(.has-plate) .speed {
 .has-stack .sheet {
   position: sticky;
   top: calc(-1 * var(--lip)); /* js/sheets.js sets the exact rest for each sheet */
+  /* A link to a sheet (/#contact, opened cold) is the browser's own to follow, after the script has
+     gone there. It must land where the script does: on the sheet at rest, its lip out of the window. */
+  scroll-margin-top: calc(-1 * var(--lip));
   min-height: calc(100vh + var(--lip));
   min-height: calc(100lvh + var(--lip));
   border-radius: var(--lip) var(--lip) 0 0;
@@ -1236,7 +1397,8 @@ html:not(.has-plate) .speed {
 /* The first sheet is the page itself: square, and as tall as the hero needs. */
 .has-stack .hero {
   top: 0;
-  min-height: max(100svh, 680px);
+  scroll-margin-top: 0;
+  min-height: max(100svh, 640px);
   border-radius: 0;
   box-shadow: none;
 }
@@ -1301,19 +1463,22 @@ html:not(.has-plate) .speed {
   min-height: 44px;
 }
 
+/* On a narrow screen a long name goes onto two lines, which the head has the height for, so that
+   the band beside it is never squeezed down to a stub. */
 .sheet__name {
-  flex: none;
+  flex: 0 1 auto;
   color: var(--accent);
   font-size: 1rem;
   font-stretch: 110%;
   font-weight: 650;
   letter-spacing: 0;
   line-height: 1.2;
+  text-wrap: balance;
 }
 
 .band {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 96px;
+  min-width: 96px;
   height: 1px;
   background: var(--rule);
 }
@@ -1354,6 +1519,11 @@ html:not(.has-plate) .speed {
   text-wrap: balance;
 }
 
+/* A statement made of short sentences breaks between them, never inside one. */
+.statement .beat {
+  display: inline-block;
+}
+
 /* A statement with a few lines beside it. */
 .sheet__lead {
   display: grid;
@@ -1374,11 +1544,44 @@ html:not(.has-plate) .speed {
   margin-top: 0;
 }
 
+/* Four lines here ended on two words. A little more width sets it in three lines of one length. */
+.sheet--studio .sheet__aside .lede {
+  max-width: 40ch;
+  text-wrap: balance;
+}
+
 @media (max-width: 899px) {
   .sheet__lead {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 18px;
   }
+}
+
+/* On a tall window a sheet of words holds them in the middle of the space under its head, as a
+   product sheet holds its slab: what is left of the height is shared above and below them. */
+.has-stack .sheet--studio .sheet__inner {
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto minmax(0, 1fr);
+}
+
+.has-stack .sheet--about .sheet__inner,
+.has-stack .sheet--principles .sheet__inner {
+  grid-template-rows: auto minmax(0, 1fr) auto auto minmax(0, 1fr);
+}
+
+.has-stack .sheet--studio .sheet__lead,
+.has-stack .sheet--about .statement,
+.has-stack .sheet--principles .sheet__lead {
+  grid-row: 3;
+}
+
+.has-stack .services,
+.has-stack .about,
+.has-stack .rules {
+  grid-row: 4;
+}
+
+.has-stack .studio__foot {
+  grid-row: 5;
 }
 
 /* ---------- Product sheets ----------
@@ -1550,6 +1753,7 @@ html:not(.has-plate) .speed {
 
 .mt__tab span {
   color: rgb(246 241 228 / 0.68);
+  text-wrap: pretty;
   transition: color 220ms ease;
 }
 
@@ -1566,6 +1770,25 @@ html:not(.has-plate) .speed {
   .mt__tab:hover span {
     color: #fbf8f0;
   }
+}
+
+/* With no script nothing turns the phones, and these three are there to be read: each in the ink
+   of the one that is showing, with no bar counting down over the first and nothing that answers
+   the pointer. */
+.no-js .mt__tab {
+  pointer-events: none;
+}
+
+.no-js .mt__tab::after {
+  animation: none;
+}
+
+.no-js .mt__tab strong {
+  color: #fbf8f0;
+}
+
+.no-js .mt__tab span {
+  color: #e4decb;
 }
 
 .mt__foot {
@@ -1612,6 +1835,7 @@ html:not(.has-plate) .speed {
   margin-top: clamp(12px, 1.6vh, 18px);
   color: #a39f94;
   font-size: var(--step-small);
+  text-wrap: pretty;
 }
 
 /* The stage. Without script the three phones stand in a row; with it they
@@ -1876,6 +2100,8 @@ html:not(.has-plate) .speed {
   letter-spacing: -0.02em;
   line-height: 1;
   white-space: nowrap;
+  /* A numeral of one width is this wide at 112% (see ".zero"). */
+  --figure-cell: 0.6576em;
 }
 
 /* The count sits in a box as wide as its largest value, set to the right, so
@@ -1944,6 +2170,8 @@ html:not(.has-plate) .speed {
   cursor: grabbing;
 }
 
+/* Until the run is drawn there is nothing to push and nothing to count. */
+.dr__controls[hidden],
 .dr__designs[hidden] {
   display: none;
 }
@@ -1993,6 +2221,14 @@ html:not(.has-plate) .speed {
 
 .dr__chip:active {
   transform: scale(0.94);
+}
+
+/* The ring round the chosen material is pink, and stands five pixels off its sample. The
+   keyboard's ring is the sheet's ivory and stands inside it, so that a sample the keyboard is on
+   is not taken for the chosen one, and one that is both shows both. */
+.dr__chip:focus-visible {
+  outline-color: var(--ivory);
+  outline-offset: 2px;
 }
 
 .dr__chip--ivory {
@@ -2055,8 +2291,51 @@ html:not(.has-plate) .speed {
 }
 
 @media (max-width: 699px) {
+  /* The count stands at the right-hand edge, beside the button. It is set to the right, so the
+     total holds still without a box to keep it there. */
+  .dr__controls {
+    gap: 10px 12px;
+  }
+
+  .dr__tally {
+    margin-left: auto;
+    font-size: clamp(1.05rem, 5vw, 1.35rem);
+  }
+
+  .dr__tally b {
+    min-width: 0;
+  }
+
+  /* All six samples on one line, and the name of the one chosen under them. A sample is drawn
+     36px across and answers a finger over 44px. */
   .dr__designs {
+    gap: 8px;
     padding-right: 54px;
+  }
+
+  .dr__chip {
+    width: 36px;
+    height: 36px;
+  }
+
+  .dr__chip::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+
+  .dr__chip::after {
+    inset: -3px;
+  }
+
+  /* Here the pink ring is nearer its sample, and the keyboard's ring goes outside it. */
+  .dr__chip:focus-visible {
+    outline-offset: 5px;
+  }
+
+  .dr__material {
+    flex-basis: 100%;
+    margin-left: 0;
   }
 }
 
@@ -2107,6 +2386,20 @@ html:not(.has-plate) .speed {
 
 .hub__head h2 {
   color: #f6fbfd;
+}
+
+/* In two columns the head's column is narrower than the word "Orchestration" at the heading's own
+   size, in any window under about 1,200px wide: the word ran on over the labels of the diagram
+   beside it. Here the heading is as large as its column lets that word be. The word is 7.3 times
+   as wide as the type is tall, so the type is at most 13.5 hundredths of the column's width. */
+@media (min-width: 900px) {
+  .hub__head {
+    container-type: inline-size;
+  }
+
+  .hub__head h2 {
+    font-size: min(var(--step-1), 13.5cqi);
+  }
 }
 
 .hub__body {
@@ -2487,15 +2780,35 @@ html:not(.has-plate) .speed {
 
 .bk__slab {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  grid-template-rows: 1fr auto auto 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
   grid-template-areas:
-    "stage ."
     "stage head"
     "stage body"
     "stage .";
-  column-gap: clamp(24px, 4vw, 64px);
-  align-self: center;
+  /* Wide enough for the next arrow (52px, in the middle of the window) to rest between the card
+     and the words, whatever the card has open. */
+  column-gap: clamp(64px, 6vw, 96px);
+  /* The card opens downward: its top holds still while its rows change. So the slab hangs from
+     the top of its space, and does not sit in the middle of it. */
+  align-self: start;
+}
+
+/* How far down it hangs comes from the window, never from the card: half of what is left of the
+   window's height once the sheet's head and foot, the air under the dock and a slab 640px tall
+   are in it. */
+@media (min-width: 900px) {
+  .has-stack .bk__slab {
+    margin-top: max(0px, calc(50vh - 434px));
+    margin-top: max(0px, calc(50lvh - 434px));
+  }
+
+  /* The card's top edge is level with the tops of the capitals in the product's name. The icon
+     (64px) and the gap under it stand above that line, and the capitals begin a tenth of their
+     size below the top of the heading's box. */
+  .bk__stage {
+    margin-top: calc(64px + clamp(16px, 2.6vh, 26px) + 0.1 * var(--step-1));
+  }
 }
 
 .bk__head {
@@ -2508,55 +2821,54 @@ html:not(.has-plate) .speed {
 }
 
 .bk__text {
-  max-width: 31rem;
+  max-width: 33rem;
   color: var(--bk-muted);
-  font-size: 1rem;
-  line-height: 1.48;
   text-wrap: pretty;
 }
 
+/* Plain facts about the product, set out like the lines of a ledger (as on the About sheet). */
 .bk__pillars {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 20px;
-  margin-top: clamp(14px, 2vw, 22px);
-  padding-top: 14px;
+  margin-top: clamp(16px, 2.6vh, 26px);
   border-top: 1px solid var(--rule);
 }
 
-.bk__pillars li {
+.bk__pillars > div {
   display: grid;
-  align-content: start;
-  gap: 3px;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: 16px;
+  align-items: baseline;
+  padding: clamp(8px, 1.3vh, 12px) 0;
+  border-bottom: 1px solid var(--rule);
 }
 
-.bk__pillars strong {
-  color: var(--night);
-  font-size: 0.875rem;
-  font-stretch: 108%;
-  font-weight: 700;
-  line-height: 1.25;
-}
-
-.bk__pillars span {
+.bk__pillars dt {
   color: var(--bk-muted);
-  font-size: 0.8125rem;
-  line-height: 1.38;
+  font-size: var(--step-small);
+  font-weight: 600;
+}
+
+.bk__pillars dd {
+  color: var(--night);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.4;
   text-wrap: pretty;
 }
 
 .bk__stage {
   grid-area: stage;
-  align-self: center;
+  align-self: start;
   width: min(100%, 640px);
-  justify-self: center;
 }
 
 /* City Broadsheet specimen plate: sharp architectural corners, top ledger rule, tabular figures. */
 .bk__card {
   display: grid;
-  grid-template-rows: auto auto auto 1fr auto;
-  min-height: 360px;
+  grid-template-rows: auto auto auto 1fr auto auto;
+  /* As tall as the statement it opens on, so that its foot holds still when a shorter statement is
+     chosen. A longer one grows it downward. */
+  min-height: 471px;
   overflow: clip;
   border: 1px solid var(--rule);
   border-top: 3px solid var(--night);
@@ -2567,6 +2879,20 @@ html:not(.has-plate) .speed {
     0 8px 18px -12px rgb(24 22 21 / 0.16),
     0 34px 64px -36px rgb(24 22 21 / 0.34);
 }
+
+/* Without script the card is the one short statement the page comes with: as tall as its rows. */
+.no-js .bk__card {
+  min-height: 0;
+}
+
+/* Each part keeps a row of its own. The filters and the AI panel come and go, and whichever parts
+   are showing, it is the statement that takes up the card's spare height. */
+.bk__modes { grid-row: 1; }
+.bk__bar { grid-row: 2; }
+.bk__filters { grid-row: 3; }
+.bk__level { grid-row: 4; }
+.bk__ai-bar { grid-row: 5; }
+.bk__ai-panel { grid-row: 6; }
 
 .bk__modes {
   display: flex;
@@ -2594,6 +2920,18 @@ html:not(.has-plate) .speed {
 
 .bk__tab:active {
   transform: scale(0.98);
+}
+
+/* The rail is dark in both lights and the card cuts off what stands outside it, so the keyboard's
+   ring is drawn inside the tab: light on the rail, and in the card's ink on the chosen tab's plate. */
+.bk__tab:focus-visible {
+  outline-color: #fffdfb;
+  outline-offset: -4px;
+  border-radius: 2px;
+}
+
+.bk__tab[aria-selected="true"]:focus-visible {
+  outline-color: var(--night);
 }
 
 .bk__tab[aria-selected="true"] {
@@ -2858,6 +3196,7 @@ button.bk__row:active {
   font-variant-numeric: tabular-nums lining-nums;
   font-weight: 650;
   text-align: right;
+  white-space: nowrap; /* a figure is one piece, whatever its line is asked to do */
 }
 
 .bk__figure--good,
@@ -2867,6 +3206,20 @@ button.bk__row:active {
 
 .bk__figure--total {
   font-weight: 800;
+}
+
+/* The answer a statement comes to (safe to spend, net profit) is set a size up. Its name and the
+   figure share a baseline, the line they make sits in the middle of the row, and the row has more
+   air than the others, so that the figure stands clear of its rules. */
+.bk__level[data-depth="0"] .bk__row--total {
+  align-items: baseline;
+  align-content: center;
+  padding-block: 8px;
+}
+
+.bk__level[data-depth="0"] .bk__figure--total {
+  font-size: 1.25rem;
+  line-height: 1.2;
 }
 
 .bk__figure--deduct,
@@ -2945,6 +3298,7 @@ button.bk__row:active {
   display: inline-block;
   margin-left: 8px;
   padding: 2px 7px;
+  white-space: nowrap;
   border-radius: 2px;
   background: color-mix(in srgb, var(--bk-solvency) 14%, transparent);
   color: var(--bk-solvency);
@@ -2964,7 +3318,6 @@ button.bk__row:active {
 }
 
 .bk__ai-btn,
-.bk__vault-btn,
 .bk__draft-btn {
   display: inline-flex;
   align-items: center;
@@ -3005,9 +3358,71 @@ button.bk__row:active {
   background: var(--bk-solvency);
 }
 
+/* The vault is a switch: its name, and a knob that says whether it is on. */
+.bk__vault-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 2px 0 8px;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  color: var(--bk-muted);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  transition: color 160ms ease, transform 140ms var(--ease-out);
+}
+
 .bk__vault-btn[aria-pressed="true"] {
-  border-color: var(--bk-solvency);
   color: var(--bk-solvency);
+}
+
+.bk__switch {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--night) 50%, transparent);
+  transition: background-color 180ms ease;
+}
+
+.bk__switch::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--bk-plate);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  transition: transform 180ms var(--ease-out);
+}
+
+.bk__vault-btn[aria-pressed="true"] .bk__switch {
+  background: var(--bk-solvency);
+}
+
+.bk__vault-btn[aria-pressed="true"] .bk__switch::after {
+  transform: translateX(14px);
+}
+
+/* The controls at the card's foot answer the pointer, as its tabs, filters and rows do. */
+@media (hover: hover) and (pointer: fine) {
+  .bk__ai-btn:not([aria-expanded="true"]):hover,
+  .bk__draft-btn:not([aria-pressed="true"]):hover {
+    border-color: var(--night);
+  }
+
+  .bk__vault-btn:not([aria-pressed="true"]):hover {
+    color: var(--night);
+  }
+
+  .bk__vault-btn:not([aria-pressed="true"]):hover .bk__switch {
+    background: color-mix(in srgb, var(--night) 66%, transparent);
+  }
 }
 
 .bk__ai-panel {
@@ -3055,6 +3470,7 @@ button.bk__row:active {
   line-height: 1.42;
 }
 
+/* A draft waiting for a person is edged and tinted blue. Approved, it turns green. */
 .bk__draft {
   display: flex;
   flex-wrap: wrap;
@@ -3062,14 +3478,15 @@ button.bk__row:active {
   justify-content: space-between;
   gap: 8px 12px;
   padding: 8px 12px;
-  border: 1px solid var(--rule-strong);
-  border-left: 3px solid var(--blue);
+  border: 1px solid color-mix(in srgb, var(--blue) 42%, transparent);
   border-radius: 2px;
-  background: var(--bk-plate);
+  background: color-mix(in srgb, var(--blue) 5%, var(--bk-plate));
+  transition: background-color 200ms ease, border-color 200ms ease;
 }
 
 .bk__draft[data-approved="true"] {
-  border-left-color: var(--bk-solvency);
+  border-color: color-mix(in srgb, var(--bk-solvency) 50%, transparent);
+  background: color-mix(in srgb, var(--bk-solvency) 8%, var(--bk-plate));
 }
 
 .bk__draft-copy {
@@ -3125,7 +3542,14 @@ button.bk__row:active {
   }
 
   .bk__card {
-    min-height: 0;
+    min-height: 452px; /* the opening statement, at this size */
+  }
+
+  /* On the narrowest phones the opening statement's heading takes a second line. */
+  @media (max-width: 339px) {
+    .bk__card {
+      min-height: 490px;
+    }
   }
 
   .bk__tab {
@@ -3147,27 +3571,49 @@ button.bk__row:active {
     font-size: 0.9375rem;
   }
 
+  .bk__level[data-depth="0"] .bk__row--total {
+    padding-block: 6px;
+  }
+
   .bk__body {
     margin-top: 12px;
   }
 
   .bk__text {
-    max-width: 310px;
     font-size: 0.9375rem;
     line-height: 1.4;
   }
 
   .bk__pillars {
-    margin-top: 28px;
-    padding-top: 14px;
+    margin-top: 14px;
+  }
+
+  .bk__pillars > div {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: 12px;
+    padding: 7px 0;
+  }
+
+  .bk__pillars dd {
+    font-size: 0.9375rem;
+    line-height: 1.38;
+  }
+}
+
+/* As on the About sheet's ledger: with the text set much larger, the label goes above its line.
+   (After the phone's rule for these rows, which this one has to outrank.) */
+.bk__pillars {
+  container-type: inline-size;
+}
+
+@container (max-width: 14rem) {
+  .bk__pillars > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
   }
 }
 
 @media (max-width: 560px) {
-  .bk__pillars {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   /* The project is on the entry itself; the list keeps to the date, the name and the figure. */
   .bk__row .bk__tag,
   .bk__sample {
@@ -3208,6 +3654,7 @@ button.bk__row:active {
 .services p {
   max-width: 24rem;
   color: var(--ink-soft);
+  text-wrap: pretty;
 }
 
 .stamp {
@@ -3275,14 +3722,33 @@ button.bk__row:active {
   fill: var(--hidden);
 }
 
-/* What comes after the four: not on offer yet, so it stands apart from them. */
-.next {
+/* The foot of the sheet: what the studio takes on next, and the way to start. */
+.studio__foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: clamp(14px, 2vw, 22px);
+  justify-content: space-between;
+  gap: 16px clamp(24px, 4vw, 64px);
   margin-top: clamp(14px, 2.4vh, 38px);
   padding-top: clamp(12px, 1.8vh, 22px);
   border-top: 1px dashed var(--rule-strong);
+}
+
+/* On a short window, and on a tablet held upright, the arrow stands in the bottom right corner
+   (see .onward), 56px in from the window's edge. The button at the end of this row stops 12px
+   short of it. */
+@media (min-width: 700px) and (max-height: 800px), (min-width: 700px) and (max-width: 899px) {
+  .studio__foot {
+    padding-inline-end: calc(68px - var(--gutter));
+  }
+}
+
+/* What comes after the four: not on offer yet, so it stands apart from them. */
+.next {
+  flex: 1 1 26rem;
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2vw, 22px);
   color: var(--ink-soft);
 }
 
@@ -3461,8 +3927,8 @@ button.bk__row:active {
 .ledger dd {
   margin: 0;
   font-stretch: 106%;
-  font-variant-numeric: tabular-nums lining-nums;
   font-weight: 600;
+  text-wrap: balance; /* a value that takes more than one line takes lines of a length */
 }
 
 @media (max-width: 899px) {
@@ -3491,6 +3957,25 @@ button.bk__row:active {
     width: fit-content;
     max-width: 192px;
     justify-self: start;
+  }
+}
+
+/* A label and its value stand side by side while the ledger is at least fifteen times the size of
+   the reader's text: always, at the usual size. With the text set much larger on a phone, the
+   value's column was narrower than its longest word, which ran past the edge of the sheet and was
+   cut off. There the label goes above its value. */
+.ledger {
+  container-type: inline-size;
+}
+
+@container (max-width: 15rem) {
+  .ledger > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .ledger dd {
+    max-width: none;
   }
 }
 
@@ -3523,11 +4008,13 @@ button.bk__row:active {
   font-weight: 750;
   letter-spacing: -0.025em;
   line-height: 1.08;
+  text-wrap: balance; /* on a narrow phone a rule takes two lines: two of a length, not one and a word */
 }
 
 .rule__proof {
   color: var(--hidden);
   font-weight: 600;
+  text-wrap: pretty;
   text-shadow: var(--hidden-glow);
   transition: color 500ms ease, text-shadow 500ms ease;
 }
@@ -3544,14 +4031,32 @@ button.bk__row:active {
   }
 }
 
+/* Without script there is no lamp, and a finger cannot hover: the proofs are set in plain ink. */
+.no-js .rule__proof {
+  color: var(--ink-soft);
+  text-shadow: none;
+}
+
 :root[data-theme="uv"] .chip--lamp[aria-pressed="true"] {
   color: var(--hidden);
   box-shadow: inset 0 0 0 1px var(--hidden), 0 0 18px rgb(255 138 76 / 0.22);
 }
 
-@media (max-width: 760px) {
+/* A rule and its proof stand side by side only where each can keep to one line: from 1260px, which
+   takes in a 1280px screen with a scrollbar on it. There neither is let wrap, so every row is the
+   same height (the longest proof may run a few pixels into the margin just above 1260px). In
+   anything narrower the proof goes under its rule, which holds the rows level too: side by side,
+   some would wrap and some would not. */
+@media (max-width: 1259px) {
   .rules > li {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1260px) {
+  .rule__claim,
+  .rule__proof {
+    white-space: nowrap;
   }
 }
 
@@ -3643,10 +4148,36 @@ button.bk__row:active {
   text-decoration-thickness: 0.09em;
 }
 
-@media (max-width: 899px) {
+/* Side by side only where each address fits on one line with its button beside it (from 1260px, as
+   for the rules above). Given less, the two columns split the room evenly and the longer address
+   broke inside ".com". */
+@media (max-width: 1259px) {
   .contact__list {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  /* Stacked, each address is a row of its own, as tall as a thumb needs. The button beside it keeps
+     its size and is given the same reach. */
+  .contact__mail {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .contact__copy {
+    position: relative;
+  }
+
+  .contact__copy::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+}
+
+/* Copying needs script. Without it the address is still a link, and still text to select. */
+.no-js .contact__copy {
+  display: none;
 }
 
 /* ---------- Footer: the desk under the sheets ---------- */
@@ -3716,9 +4247,24 @@ button.bk__row:active {
   grid-column: 1 / -1;
   display: grid;
   gap: 6px;
-  max-width: 62rem;
   padding-top: 22px;
   border-top: 1px solid rgb(242 245 241 / 0.16);
+}
+
+/* The rule runs the width of the desk. The lines under it keep to a measure that reads. */
+.foot__marks p {
+  max-width: 62rem;
+}
+
+/* No line of the small print ends on a word by itself. */
+.foot__side p,
+.foot__marks p {
+  text-wrap: pretty;
+}
+
+/* The desk is too dark for the edition's ink to mark a selection on it. */
+.foot ::selection {
+  background: rgb(242 245 241 / 0.26);
 }
 
 @media (max-width: 760px) {
@@ -3769,10 +4315,12 @@ button.bk__row:active {
 /* ---------- Arrival ---------- */
 
 @media (prefers-reduced-motion: no-preference) {
+  /* The edition arrives when there is one: with the page if the scripts are already here, and
+     with the plate if they come later. */
   .js h1 .line,
   .js .lede,
   .js .hero__actions,
-  .js .edition {
+  .has-edition .edition {
     animation: arrive 900ms var(--ease-out) both;
   }
 
@@ -3780,11 +4328,14 @@ button.bk__row:active {
   .js h1 .line:nth-child(3) { animation-delay: 140ms; }
   .js .lede { animation-delay: 240ms; }
   .js .hero__actions { animation-delay: 320ms; }
-  .js .edition { animation-delay: 520ms; }
+  .has-edition .edition { animation-delay: 520ms; }
 
+  /* They start too faint to see, and not at nothing. A browser keeps count of when a page's main
+     words were first drawn, and leaves out whatever was drawn at no strength at all: it passed over
+     the headline, and dated this page by the last small thing the scripts wrote, seconds later. */
   @keyframes arrive {
     from {
-      opacity: 0;
+      opacity: 0.001;
       transform: translateY(18px);
     }
   }
@@ -3831,5 +4382,11 @@ button.bk__row:active {
     border-radius: 0;
     box-shadow: none;
     transform: none !important;
+  }
+
+  /* Paper has no lamp: the proofs print in plain ink. */
+  .rule__proof {
+    color: var(--ink-soft);
+    text-shadow: none;
   }
 }

@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { NEAR, layStack, nextStop, outOfSight, recede, showOf, stackAt, startOf, travelled } from '../js/stack.js';
+import { NEAR, groundAt, layStack, nextStop, outOfSight, recede, showOf, stackAt, startOf, travelled } from '../js/stack.js';
 
 function testDice(seed = 1) {
   let state = seed >>> 0;
@@ -292,6 +292,71 @@ test('reading fills the stretches in order: each is full before the next begins,
       assert.equal(nextStop(lay, opens - NEAR - 1, end), opens);
     }
   }
+});
+
+test('a worked example: which sheet lies under the dock, and which under the next arrow', () => {
+  const lay = layStack({ heights: [900, 1000, 932], viewport: 900, lip: 32 });
+  const DOCK = 36; // the middle of the dock, near the top of the window
+  const ARROW = 858; // the middle of the next arrow, near its foot
+  const under = (scroll, at, footTop) => groundAt(stackAt(lay, scroll).tops, at, footTop);
+
+  // At the top of the page both are on the first sheet.
+  assert.equal(under(0, DOCK), 0);
+  assert.equal(under(0, ARROW), 0);
+  // The second sheet has come up as far as the arrow, and not yet as far as the dock.
+  assert.equal(under(42, ARROW), 1);
+  assert.equal(under(42, DOCK), 0);
+  assert.equal(under(450, DOCK), 0);
+  // Its top edge reaches the dock: from here the dock is on it too.
+  assert.equal(under(863, DOCK), 0);
+  assert.equal(under(864, DOCK), 1);
+  assert.equal(under(932, DOCK), 1);
+  // A sheet whose top is exactly on the point is under it.
+  assert.equal(groundAt([0, 36, 400], 36), 1);
+  // The foot of the page counts as one more ground, after the last sheet.
+  assert.equal(under(5000, ARROW), 2);
+  assert.equal(under(5000, ARROW, 859), 2, 'the foot has not come up as far as the arrow');
+  assert.equal(under(5000, ARROW, 858), 3);
+  assert.equal(under(5000, DOCK, 480), 2, 'the foot is under the arrow and not under the dock');
+});
+
+test('the ground under a point never goes back as the page scrolls down, and a higher point is never on a later sheet than a lower one', () => {
+  const dice = testDice(31);
+  for (let round = 0; round < 60; round += 1) {
+    const page = anyStack(dice);
+    const lay = layStack(page);
+    const end = lay.natural.at(-1) + page.heights.at(-1);
+    const high = dice(120);
+    const low = page.viewport - 1 - dice(120);
+    let before = { high: 0, low: 0 };
+    for (let scroll = -40; scroll <= end + 400; scroll += 9) {
+      const { tops } = stackAt(lay, scroll);
+      const footTop = end - scroll;
+      const now = { high: groundAt(tops, high, footTop), low: groundAt(tops, low, footTop) };
+      for (const [name, at] of [['high', high], ['low', low]]) {
+        const ground = now[name];
+        assert.ok(ground >= before[name], `the ground under ${at} went back from ${before[name]} to ${ground} at scroll ${scroll}`);
+        if (ground < tops.length) {
+          assert.ok(ground === 0 || tops[ground] <= at, `sheet ${ground} is called the ground under ${at}, and its top is at ${tops[ground]}`);
+          for (let later = ground + 1; later < tops.length; later += 1) {
+            assert.ok(tops[later] > at, `sheet ${later} lies over ${at} and sheet ${ground} is called the ground`);
+          }
+        } else {
+          assert.ok(footTop <= at, `the foot is called the ground under ${at}, and it begins at ${footTop}`);
+        }
+      }
+      assert.ok(now.high <= now.low, `at scroll ${scroll} the point at ${high} is on ${now.high} and the point at ${low}, below it, on ${now.low}`);
+      before = now;
+    }
+    assert.equal(before.low, page.heights.length, 'scrolled well past the sheets, the foot of the page is under a point near the foot of the window');
+  }
+});
+
+test('the ground under a point needs sheets and real numbers', () => {
+  assert.throws(() => groundAt([], 36), RangeError);
+  assert.throws(() => groundAt([0, 900], Number.NaN), RangeError);
+  assert.throws(() => groundAt([0, 900], 36, Number.NaN), RangeError);
+  assert.equal(groundAt([0, 900], 36, undefined), 0, 'a page with no foot has only its sheets');
 });
 
 test('a covered sheet shrinks back and darkens, steadily, and never past its limits', () => {

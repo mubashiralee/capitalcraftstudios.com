@@ -72,9 +72,11 @@
   transform: none;
 }
 
+/* The replica is drawn small, and its units with it: the keyboard's ring keeps to two pixels at
+   least, and stands that far off the button, however small the phone is drawn. */
 .mt__app button:focus-visible {
-  outline: calc(var(--u) * 2) solid var(--app-gold);
-  outline-offset: calc(var(--u) * 2);
+  outline: max(2px, calc(var(--u) * 2)) solid var(--app-gold);
+  outline-offset: max(2px, calc(var(--u) * 2));
 }
 
 :where(.mt__app) b,

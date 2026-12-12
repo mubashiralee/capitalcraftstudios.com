@@ -16,7 +16,7 @@ test('the published folder holds the pages and what they load, and no tests, too
   const out = mkdtempSync(join(tmpdir(), 'cc-site-'));
   try {
     const files = makeSite(out);
-    for (const page of ['index.html', '404.html', 'money-tycoon/privacy-policy/index.html', 'money-tycoon/terms-of-service/index.html', 'js/main.js', 'css/site.css', 'img/share.jpg', 'fonts/OFL.txt', 'robots.txt', 'sitemap.xml']) {
+    for (const page of ['index.html', '404.html', 'money-tycoon/privacy-policy/index.html', 'money-tycoon/terms-of-service/index.html', 'js/main.js', 'css/site.css', 'img/share.jpg', 'fonts/OFL.txt', 'robots.txt', 'sitemap.xml', 'favicon.svg', 'apple-touch-icon.png']) {
       assert.ok(files.includes(page), `${page} is not published`);
     }
     for (const file of files) {

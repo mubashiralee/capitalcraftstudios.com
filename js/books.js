@@ -328,7 +328,7 @@ export function explain(view = 'solvency', project = 'all', masked = false, { en
     const spokenShare = pctTenths(solv.reservedOutflows, solv.grossLiquidity);
     const debtorRows = behindAccount('Debtors', entries).sort((a, b) => b.pence - a.pence);
     const topDebtor = debtorRows[0];
-    summary = `£${pounds(solv.safeToSpend)} is genuinely safe to spend. Gross cash and receivables stand at £${pounds(solv.grossLiquidity)}, of which ${spokenShare} (£${pounds(solv.reservedOutflows)}) is spoken for by supplier bills and HMRC.`;
+    summary = `£${pounds(solv.safeToSpend)} is safe to spend. Gross cash and receivables stand at £${pounds(solv.grossLiquidity)}, of which ${spokenShare} (£${pounds(solv.reservedOutflows)}) is spoken for by supplier bills and HMRC.`;
     points = [
       `Cleared cash (£${pounds(solv.bank)}) sits below bills due plus VAT (£${pounds(solv.creditors + solv.vatOwed)}), so collecting debtors turns cash headroom positive.`,
       topDebtor

@@ -24,15 +24,19 @@ import {
   statement,
   trialBalance,
 } from '../js/books.js';
+import { zeroParts } from '../js/figures.js';
 
 const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const booksScript = readFileSync(new URL('../js/books.js', import.meta.url), 'utf8');
 const booksViewScript = readFileSync(new URL('../js/books-view.js', import.meta.url), 'utf8');
 const figure = (lines, key) => lines.find((line) => line.key === key).pence;
 
-test('the statement the page comes with (before any script runs) shows the same figures as the sample books', () => {
-  const shown = [...page.matchAll(/data-figure="([a-z]+)">([^<]+)</g)].map(([, key, text]) => [key, text]);
-  assert.deepEqual(shown, statement().map((line) => [line.key, pounds(line.pence)]));
+test('the statement the page comes with (before any script runs) shows the same figures as the sample books, set as the script sets them', () => {
+  // A figure's zeros are each in a span of their own, so that they can be set plain (js/figures.js).
+  // The page's own figures are written that way by hand; anything else inside a figure fails here.
+  const set = (text) => zeroParts(text).map((part) => (part === '0' ? '<span class="zero">0</span>' : part)).join('');
+  const shown = [...page.matchAll(/data-figure="([a-z]+)">(.*?)<\/span><\/div>/g)].map(([, key, inner]) => [key, inner]);
+  assert.deepEqual(shown, statement().map((line) => [line.key, set(pounds(line.pence))]));
 });
 
 test('every sample entry is proper double entry: whole pence, one side to a line, and debits equal to credits', () => {

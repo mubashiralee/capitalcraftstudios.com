@@ -16,6 +16,13 @@
     saved = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'uv' : 'daylight';
   }
   root.setAttribute('data-theme', saved);
+  // The browser's own bars take a colour from the page: a phone's status bar, a toolbar. The page's
+  // markup asks for the daylight paper. The lamp (js/lamp.js) corrects that for UV, but only once the
+  // page's scripts have arrived, and until then a page in UV light sat under a bar of daylight paper.
+  // The page for a wrong address has no lamp, and kept that bar. So the colour is set here, with the
+  // light. (The lamp's own two colours: tests/before-paint.test.mjs holds the two files together.)
+  var bar = document.querySelector('meta[name="theme-color"]');
+  if (bar) bar.setAttribute('content', saved === 'uv' ? '#0c0820' : '#f5f7f4');
   root.classList.remove('no-js');
   root.classList.add('js');
 

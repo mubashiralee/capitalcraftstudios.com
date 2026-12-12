@@ -14,6 +14,7 @@ import {
   statement,
   trialBalance,
 } from './books.js';
+import { setFigure } from './figures.js';
 import { reduceMotion } from './motion.js';
 
 const MONTH = 'Nov';
@@ -23,10 +24,20 @@ const VIEWS = [
   { id: 'tb', label: 'Trial balance' },
 ];
 
+/** The id of the element the three views are drawn in: the tabs' panel. */
+const PANEL = 'bk-panel';
+
 const make = (tag, className, text) => {
   const el = document.createElement(tag);
   if (className) el.className = className;
   if (text !== undefined) el.textContent = text;
+  return el;
+};
+
+/** An element that holds a figure of money: numerals of one width, with plain zeros (js/figures.js). */
+const money = (tag, className, figure) => {
+  const el = make(tag, className);
+  setFigure(el, figure);
   return el;
 };
 
@@ -38,7 +49,7 @@ function row(parts, figure, onPress, { rowMod = '', figureMod = '' } = {}) {
     el.addEventListener('click', onPress);
   }
   for (const part of parts) el.append(part);
-  el.append(make('span', figureMod ? `bk__figure ${figureMod}` : 'bk__figure', figure));
+  el.append(money('span', figureMod ? `bk__figure ${figureMod}` : 'bk__figure', figure));
   return el;
 }
 
@@ -64,7 +75,9 @@ export function startBooks({ stage, status }) {
   const tabEls = VIEWS.map(({ id, label }) => {
     const tab = make('button', 'bk__tab', label);
     tab.type = 'button';
+    tab.id = `bk-tab-${id}`;
     tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-controls', PANEL);
     tab.dataset.bkView = id;
     tab.addEventListener('click', () => switchView(id));
     modes.append(tab);
@@ -106,13 +119,16 @@ export function startBooks({ stage, status }) {
     return btn;
   });
 
+  // The statement is the tabs' panel: each tab says it fills it, and it is named by the tab that is open.
   const body = make('div', 'bk__level');
+  body.id = PANEL;
+  body.setAttribute('role', 'tabpanel');
 
   const aiBar = make('div', 'bk__ai-bar');
   const aiToggle = make('button', 'bk__ai-btn');
   aiToggle.type = 'button';
   aiToggle.dataset.bkAiToggle = '';
-  aiToggle.append(make('span', 'bk__ai-dot'), make('span', '', 'Ask AI about this view'));
+  aiToggle.append(make('span', 'bk__ai-dot'), make('span', '', 'Ask AI'));
   aiToggle.firstElementChild.setAttribute('aria-hidden', 'true');
   aiToggle.addEventListener('click', () => {
     aiOpen = !aiOpen;
@@ -120,9 +136,13 @@ export function startBooks({ stage, status }) {
     status.textContent = aiOpen ? 'Capitalcraft AI analysis opened.' : 'Capitalcraft AI analysis closed.';
   });
 
+  // A switch: the name stays put, and the knob (with aria-pressed) says whether it is on.
   const vaultBtn = make('button', 'bk__vault-btn');
   vaultBtn.type = 'button';
   vaultBtn.dataset.bkVault = '';
+  const vaultKnob = make('span', 'bk__switch');
+  vaultKnob.setAttribute('aria-hidden', 'true');
+  vaultBtn.append(make('span', '', 'PseudonymVault'), vaultKnob);
   vaultBtn.addEventListener('click', () => {
     masked = !masked;
     if (masked && !aiOpen) aiOpen = true;
@@ -207,11 +227,11 @@ export function startBooks({ stage, status }) {
     const tbody = table.createTBody();
     for (const { account, debit, credit } of chosen.lines) {
       const tr = tbody.insertRow();
-      tr.append(make('td', '', account), make('td', '', debit ? pounds(debit) : ''), make('td', '', credit ? pounds(credit) : ''));
+      tr.append(make('td', '', account), money('td', '', debit ? pounds(debit) : ''), money('td', '', credit ? pounds(credit) : ''));
     }
     const foot = table.createTFoot().insertRow();
     const total = chosen.lines.reduce((sum, each) => sum + each.debit, 0);
-    foot.append(make('td', '', 'Balanced'), make('td', '', pounds(total)), make('td', '', pounds(total)));
+    foot.append(make('td', '', 'Balanced'), money('td', '', pounds(total)), money('td', '', pounds(total)));
     const meta = make('p', 'bk__meta');
     meta.append(make('span', '', `${chosen.day} ${MONTH}`), make('span', 'bk__tag', chosen.project));
     body.replaceChildren(meta, table);
@@ -237,7 +257,6 @@ export function startBooks({ stage, status }) {
   function drawAi() {
     aiToggle.setAttribute('aria-expanded', String(aiOpen));
     vaultBtn.setAttribute('aria-pressed', String(masked));
-    vaultBtn.textContent = masked ? 'PseudonymVault: On' : 'PseudonymVault: Off';
     aiPanel.hidden = !aiOpen;
     if (!aiOpen) return;
 
@@ -258,6 +277,7 @@ export function startBooks({ stage, status }) {
       const selected = tab.dataset.bkView === view;
       tab.setAttribute('aria-selected', String(selected));
       tab.tabIndex = selected ? 0 : -1;
+      if (selected) body.setAttribute('aria-labelledby', tab.id);
     });
 
     filters.hidden = !(view === 'pnl' && path.length === 0);
@@ -348,12 +368,12 @@ export function startBooks({ stage, status }) {
         btn.type = 'button';
         btn.addEventListener('click', () => go(['account', item.account]));
         tdAcct.append(btn);
-        tr.append(tdAcct, make('td', '', item.debit ? pounds(item.debit) : ''), make('td', '', item.credit ? pounds(item.credit) : ''));
+        tr.append(tdAcct, money('td', '', item.debit ? pounds(item.debit) : ''), money('td', '', item.credit ? pounds(item.credit) : ''));
       }
       const foot = table.createTFoot().insertRow();
       const tdSummary = make('td', '', 'Balanced ');
-      tdSummary.append(make('span', 'bk__diff', `Diff ${pounds(tb.diff)}`));
-      foot.append(tdSummary, make('td', '', pounds(tb.totalDebit)), make('td', '', pounds(tb.totalCredit)));
+      tdSummary.append(money('span', 'bk__diff', `Diff ${pounds(tb.diff)}`));
+      foot.append(tdSummary, money('td', '', pounds(tb.totalDebit)), money('td', '', pounds(tb.totalCredit)));
       body.replaceChildren(table);
       body.dataset.depth = '0';
       status.textContent = announce;

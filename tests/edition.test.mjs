@@ -6,6 +6,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import {
   EDITION_COUNT,
@@ -14,6 +15,7 @@ import {
   chooseSerial,
   createRandom,
   deriveEdition,
+  editionNote,
   formatSerial,
   mintSerial,
   mintUnlike,
@@ -410,3 +412,23 @@ const GOLDEN = {
   stream: [0.3048645700328052,0.07213532645255327,0.6682987969834358],
   plate: "{\"serial\":\"CC26-KQX-418207\",\"ink\":{\"pair\":2,\"a\":[0.07058823529411765,0.20784313725490197,0.3568627450980392],\"b\":[0.054901960784313725,0.4196078431372549,0.4],\"angle\":1.1543246478320754},\"inner\":{\"kind\":\"rings\",\"radius\":0.404,\"width\":0.192,\"families\":[{\"rings\":11,\"rays\":0,\"lobes\":8,\"amp\":1.587108202993404,\"twist\":-1.4601035029627383,\"phase\":0.8797937000133003},{\"rings\":11,\"rays\":0,\"lobes\":8,\"amp\":1.587108202993404,\"twist\":1.4601035029627383,\"phase\":0.8797937000133003}]},\"outer\":{\"kind\":\"rays\",\"radius\":0.7675000000000001,\"width\":0.275,\"families\":[{\"rings\":7,\"rays\":160,\"lobes\":0,\"amp\":0.7232309223036282,\"twist\":9.42477796076938,\"phase\":1.2807145202947234},{\"rings\":-7,\"rays\":160,\"lobes\":0,\"amp\":0.7232309223036282,\"twist\":9.42477796076938,\"phase\":4.422307173884516}]},\"braids\":[{\"waves\":37,\"strands\":4,\"phase\":4.2863310742770295},{\"waves\":50,\"strands\":2,\"phase\":1.1220981498119358}],\"orbits\":[{\"radius\":1.1535147235474548,\"lobes\":2,\"amp\":0.011305687815416604,\"phase\":2.9670775688388833},{\"radius\":1.4117041943482123,\"lobes\":4,\"amp\":0.026269785658922046,\"phase\":1.343893614586167},{\"radius\":1.7492632426351309,\"lobes\":6,\"amp\":0.015681255135219542,\"phase\":3.5743503573080586},{\"radius\":2.1187118688292803,\"lobes\":6,\"amp\":0.014823186407331377,\"phase\":2.964525695503116},{\"radius\":2.6138747531201694,\"lobes\":6,\"amp\":0.01943616850161925,\"phase\":3.0293785919037073}],\"bodies\":[{\"orbit\":0,\"angle\":5.223168639009433,\"period\":118.06871361633182},{\"orbit\":1,\"angle\":1.471775298258617,\"period\":159.06768002649386},{\"orbit\":2,\"angle\":3.5843235906373003,\"period\":193.07787883337627},{\"orbit\":3,\"angle\":6.09857696850216,\"period\":287.92664544153627},{\"orbit\":4,\"angle\":2.003816876467006,\"period\":343.70095209897806}],\"seal\":{\"teeth\":72,\"hue\":0.5795042961835861},\"drop\":{\"take\":0.8843503003008664,\"turn\":-0.753709273505956},\"stamps\":[{\"waves\":12,\"strands\":12,\"phase\":3.56280692132333},{\"waves\":5,\"strands\":12,\"phase\":6.208890968636461},{\"waves\":9,\"strands\":8,\"phase\":5.921652821797555}],\"spin\":-1,\"fibres\":148919678}",
 };
+
+test('the note under the serial says how many editions there are, and how this one came', () => {
+  assert.equal(EDITION_COUNT, 13_824_000_000);
+  assert.equal(editionNote('visit'), 'One of 13,824,000,000. Drawn for this visit.');
+  assert.equal(editionNote('link'), 'One of 13,824,000,000. Shared with you by link.');
+  // An edition comes one of those two ways (chooseSerial). Any other word is a mistake, and is refused.
+  assert.throws(() => editionNote('redraw'), { name: 'RangeError', message: 'Not a way an edition comes (by link or by visit): "redraw"' });
+  assert.throws(() => editionNote(undefined), { name: 'RangeError', message: 'Not a way an edition comes (by link or by visit): a undefined' });
+});
+
+test('the page comes with the note of a fresh visit already in place, so nothing moves when the script writes it', () => {
+  // The front page as it is served, before any script has run. The note is in it (unseen until
+  // the page has an edition) so that it takes the room its line or lines will need: on a slow
+  // connection the scripts arrive seconds after the page, and the headline above used to jump as
+  // the note was written in.
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const notes = [...page.matchAll(/<p class="edition__note" data-edition-note>([^<]*)<\/p>/g)];
+  assert.equal(notes.length, 1, 'the page has one edition note');
+  assert.equal(notes[0][1], editionNote('visit'));
+});

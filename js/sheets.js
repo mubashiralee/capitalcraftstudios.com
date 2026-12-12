@@ -3,7 +3,8 @@
 // The arithmetic is in js/stack.js. This file measures the real sheets, lets
 // the browser do the holding (each sheet is position: sticky), and on every
 // scroll dresses the page to match: the sheet underneath slips back and
-// darkens, and the light in the dock moves to the chapter in front. (The
+// darkens, the light in the dock moves to the chapter in front, and the dock
+// and the next arrow take the colours of the sheets they lie over. (The
 // ornaments on a sheet are drawn when it arrives: js/tracer.js.)
 //
 // Sticky sheets stay where they are in the document, so the browser's own
@@ -13,7 +14,7 @@
 import { ARROW, DIAL, ringArcs } from './dial.js';
 import { CEE } from './logo.js';
 import { clamp, reduceMotion } from './motion.js';
-import { layStack, nextStop, outOfSight, recede, showOf, stackAt, startOf, travelled } from './stack.js';
+import { groundAt, layStack, nextStop, outOfSight, recede, showOf, stackAt, startOf, travelled } from './stack.js';
 
 /** Make one part of a drawing (an SVG element), with its attributes set. */
 function draw(name, attributes = {}) {
@@ -51,7 +52,8 @@ export function startSheets({ main, top, foot = null }) {
 
   // ---- The dock ----------------------------------------------------------
 
-  const rail = top.querySelector('[data-dock-rail]');
+  const dock = top.querySelector('[data-dock]');
+  const rail = dock.querySelector('[data-dock-rail]');
   const list = rail.querySelector('.dock__list');
   const links = [...list.querySelectorAll('[data-chapter-link]')];
   const lit = list.cloneNode(false);
@@ -104,24 +106,35 @@ export function startSheets({ main, top, foot = null }) {
   const pageEnd = () => Math.max(0, root.scrollHeight - window.innerHeight);
   let end = 0; // measured with the stack, in relay()
 
-  // The arrow wears the colours of whatever lies under it: a sheet, or the foot
-  // of the page. Each of those says what they are, in three properties of its
-  // own (css/site.css, ".sheet"): the glass, the arrow, and the ink of the ring.
-  const WORN = ['--dial-glass', '--dial-ink', '--dial-accent'];
+  // The arrow and the dock each wear the colours of whatever lies under them: a
+  // sheet, or the foot of the page. Each of those says what they are, in
+  // properties of its own (css/site.css, ".sheet"): what it is made of, the
+  // glass to lay over it, the ink that shows on that glass, and the ink of the
+  // arrow's ring. The arrow is near the foot of the window and the dock near its
+  // top, so a sheet on its way up dresses the arrow first and the dock last.
+  const ARROW_WEARS = ['--dial-glass', '--dial-ink', '--dial-accent'];
+  const DOCK_WEARS = ['--dial-glass', '--dial-ink', '--ground'];
   let arrowAt = 0; // how far down the window the arrow's middle is
+  let dockAt = 0; // and the dock's
   let footAt = 0; // how far down the document the sheets end and the foot of the page begins
-  let under = -1; // the sheet under the arrow; one past the last sheet is the foot of the page
+  let underArrow = -1; // the sheet under the arrow; one past the last sheet is the foot of the page
+  let underDock = -1; // and the one under the dock
+
+  /** Hand one of the two the colours of the ground it is on. */
+  function dress(part, ground, names) {
+    if (ground < 0) return; // not measured yet
+    const theirs = getComputedStyle(ground < sheets.length ? sheets[ground].el : foot);
+    for (const name of names) {
+      const value = theirs.getPropertyValue(name).trim();
+      // A ground that does not say leaves the part in the page's own colours.
+      if (value) part.style.setProperty(name, value);
+      else part.style.removeProperty(name);
+    }
+  }
 
   function wear() {
-    if (under < 0) return; // not measured yet
-    const ground = under < sheets.length ? sheets[under].el : foot;
-    const theirs = getComputedStyle(ground);
-    for (const name of WORN) {
-      const value = theirs.getPropertyValue(name).trim();
-      // A ground that does not say leaves the arrow in the page's own colours.
-      if (value) next.style.setProperty(name, value);
-      else next.style.removeProperty(name);
-    }
+    dress(next, underArrow, ARROW_WEARS);
+    dress(dock, underDock, DOCK_WEARS);
   }
 
   /** The arrow slips out the way it points and comes back in behind itself: onward. */
@@ -180,8 +193,12 @@ export function startSheets({ main, top, foot = null }) {
     end = pageEnd();
     const box = next.getBoundingClientRect();
     arrowAt = box.top + box.height / 2;
+    const bar = dock.getBoundingClientRect();
+    dockAt = bar.top + bar.height / 2;
     footAt = main.offsetTop + main.offsetHeight;
-    under = -1; // the colours may have changed too: dress the arrow again
+    // The colours may have changed too: dress them both again.
+    underArrow = -1;
+    underDock = -1;
     sheets.forEach((sheet, index) => {
       sheet.el.style.top = `${lay.dock[index]}px`;
       // A sheet slips back about the middle of the window, not its own middle.
@@ -242,15 +259,17 @@ export function startSheets({ main, top, foot = null }) {
       inked[index] = left;
       inks[index].setAttribute('stroke-dashoffset', left);
     });
-    // Its colours: those of the last sheet to have come up as far as the arrow, or of the foot of the page.
-    let ground = 0;
-    tops.forEach((sheetTop, index) => {
-      if (sheetTop <= arrowAt) ground = index; // a later sheet lies over an earlier one
-    });
-    if (foot && footAt - scroll <= arrowAt) ground = sheets.length;
-    if (ground !== under) {
-      under = ground;
-      wear();
+    // Their colours: those of the last sheet to have come up as far as each, or of the foot of the page.
+    const footTop = foot ? footAt - scroll : undefined;
+    const arrowOn = groundAt(tops, arrowAt, footTop);
+    if (arrowOn !== underArrow) {
+      underArrow = arrowOn;
+      dress(next, arrowOn, ARROW_WEARS);
+    }
+    const dockOn = groundAt(tops, dockAt, footTop);
+    if (dockOn !== underDock) {
+      underDock = dockOn;
+      dress(dock, dockOn, DOCK_WEARS);
     }
   }
 
@@ -357,6 +376,31 @@ export function startSheets({ main, top, foot = null }) {
     window.scrollTo({ top: showOf(lay, index, offsetWithin(el, sheets[index]), lead()), behavior: 'instant' });
   });
 
+  // Tab backwards out of a sheet leads to the sheet before it. That sheet is out of sight under this
+  // one and hidden (the stylesheet's "data-covered"), and the browser passes over a hidden control:
+  // from the last sheet, Shift+Tab went straight to the header, past every control in between. So
+  // for the length of that key press no sheet is hidden, and the browser finds the control before by
+  // itself. The handler above brings its sheet into view, and then the hiding goes back on whatever
+  // is still out of sight. Only the attribute is lifted. The record `update` keeps is left alone, so
+  // nothing that rests on a covered sheet is told it has been uncovered when it has not.
+  let lifted = [];
+  const settle = () => {
+    if (lifted.length === 0) return;
+    update(); // the page may have moved: the record first, and word to the sheet that has come into view
+    for (const sheet of lifted) sheet.el.toggleAttribute('data-covered', sheet.covered);
+    lifted = [];
+  };
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Tab' || !event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+    settle();
+    lifted = sheets.filter((sheet) => sheet.covered);
+    for (const sheet of lifted) sheet.el.removeAttribute('data-covered');
+    // The focus moves within this key press, and `settle` runs as it lands (below). If it leaves the
+    // page instead, for the browser's own controls, nothing lands: settle a moment later.
+    if (lifted.length > 0) setTimeout(settle, 0);
+  });
+  document.addEventListener('focusin', settle); // after the handler above, which has moved the page by now
+
   // ---- Start --------------------------------------------------------------
 
   root.classList.add('has-stack');
@@ -366,7 +410,7 @@ export function startSheets({ main, top, foot = null }) {
   const watch = new ResizeObserver(refresh);
   sheets.forEach((sheet) => watch.observe(sheet.el));
   watch.observe(document.body); // whatever lies below the sheets changes how far the page scrolls
-  // The lamp and a new edition both change the page's colours: dress the arrow again.
+  // The lamp and a new edition both change the page's colours: dress the arrow and the dock again.
   new MutationObserver(wear).observe(root, { attributeFilter: ['data-theme', 'style'] });
   reduceMotion.addEventListener('change', refresh);
   document.fonts.ready.then(refresh); // the dock's names change width when the typeface arrives

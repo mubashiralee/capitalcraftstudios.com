@@ -1,12 +1,14 @@
 // Writes the CapitalCraft logo ("Shared C") out as files and page headers.
 //
 // The drawing itself lives in js/logo.js, because the page draws it too (on
-// the seal's stone). This file wraps that drawing as markup. It only works
-// things out: tools/make-logo.mjs writes the results to img/logo.svg,
-// favicon.svg and the header of each page, and tests/logo.test.mjs fails if
-// any of those copies falls behind.
+// the seal's stone). This file wraps that drawing as markup, and as the one
+// picture a phone asks for. It only works things out: tools/make-logo.mjs
+// writes the results to img/logo.svg, favicon.svg, apple-touch-icon.png and
+// the header of each page, and tests/logo.test.mjs fails if any of those
+// copies falls behind.
 
 import { CEE, LOGO_BOX, logoPath, placeCee, placePath } from '../js/logo.js';
+import { coverOf, outlinesOf, pngOf } from './raster.mjs';
 
 export { LOGO_BOX, logoPath, placePath };
 
@@ -48,13 +50,51 @@ export function logoSvg() {
   );
 }
 
+/** The bold C on a tile: the tile's side, and how tall the C stands on it. */
+const TILE = Object.freeze({ side: 64, cee: 35 });
+
 /** The browser-tab icon: the bold C alone, on a tile of the site's ink. */
 export function faviconSvg() {
-  const { scale, dx, dy } = placeCee(35, 32, 32);
+  const { side, cee } = TILE;
+  const { scale, dx, dy } = placeCee(cee, side / 2, side / 2);
   return (
-    '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">\n' +
-    `  <rect width="64" height="64" rx="14" fill="${INK}"/>\n` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}" viewBox="0 0 ${side} ${side}">\n` +
+    `  <rect width="${side}" height="${side}" rx="14" fill="${INK}"/>\n` +
     `  <path fill="${PAPER}" d="${placePath(CEE.d, scale, dx, dy, 2)}"/>\n` +
     '</svg>\n'
   );
+}
+
+/**
+ * The home-screen icon: what a phone shows for the site when it is kept on the home screen or among
+ * the browser's favourites. A phone asks for it by this name at the top of the site, and takes a
+ * PNG only, 180 pixels square on an iPhone.
+ */
+export const TOUCH_ICON = Object.freeze({ file: 'apple-touch-icon.png', size: 180 });
+
+/** A colour written "#rrggbb" as its three numbers. */
+const shades = (colour) => [1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16));
+
+/**
+ * The home-screen icon's pixels: the browser-tab icon's C, in the same place on its tile, on a
+ * tile of the site's ink that runs to all four corners. A phone cuts the corners round itself, and
+ * shows black behind whatever a picture leaves clear.
+ * @returns {Uint8Array} red, green and blue for each pixel, row by row
+ */
+export function touchIconPixels() {
+  const { size } = TOUCH_ICON;
+  const { scale, dx, dy } = placeCee((TILE.cee / TILE.side) * size, size / 2, size / 2);
+  const cover = coverOf(outlinesOf(placePath(CEE.d, scale, dx, dy, 4)), size, size);
+  const ink = shades(INK);
+  const paper = shades(PAPER);
+  const rgb = new Uint8Array(size * size * 3);
+  cover.forEach((share, pixel) => {
+    for (let colour = 0; colour < 3; colour += 1) rgb[pixel * 3 + colour] = Math.round(ink[colour] + (paper[colour] - ink[colour]) * share);
+  });
+  return rgb;
+}
+
+/** The home-screen icon as the file a phone fetches. */
+export function touchIconPng() {
+  return pngOf({ width: TOUCH_ICON.size, height: TOUCH_ICON.size, rgb: touchIconPixels() });
 }

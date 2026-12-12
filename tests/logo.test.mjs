@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { CEE, LOGO, placeCee, placeLogo } from '../js/logo.js';
-import { LOGO_BOX, PAGES_WITH_LOGO, faviconSvg, headerLogo, logoPath, logoSvg, placePath, stampHeader } from '../tools/logo.mjs';
+import { LOGO_BOX, PAGES_WITH_LOGO, TOUCH_ICON, faviconSvg, headerLogo, logoPath, logoSvg, placePath, stampHeader, touchIconPixels, touchIconPng } from '../tools/logo.mjs';
+import { readPng } from '../tools/raster.mjs';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
@@ -130,4 +131,75 @@ test('the logo files are plain drawings: no scripts, no links out, nothing loade
   for (const svg of [logoSvg(), faviconSvg(), headerLogo()]) {
     assert.ok(!/<script|href=|url\(|<image|<foreignObject|\son\w+=/i.test(svg), 'the logo markup reaches outside itself');
   }
+});
+
+// ---------------------------------------------------------------------------
+// The home-screen icon: the picture a phone shows for the site
+// ---------------------------------------------------------------------------
+
+/** The colour of one pixel of the icon, and the box of the pixels that are nearer paper than ink. */
+function readIcon(rgb, size) {
+  const at = (x, y) => [...rgb.subarray((y * size + x) * 3, (y * size + x) * 3 + 3)];
+  const box = { left: size, right: -1, top: size, bottom: -1 };
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      if (at(x, y)[0] < 129) continue; // red runs from 13 (ink) to 245 (paper): 129 is halfway
+      box.left = Math.min(box.left, x);
+      box.right = Math.max(box.right, x + 1);
+      box.top = Math.min(box.top, y);
+      box.bottom = Math.max(box.bottom, y + 1);
+    }
+  }
+  return { at, box };
+}
+
+test('the home-screen icon in the site is the current drawing', () => {
+  const file = readPng(readFileSync(new URL(`../${TOUCH_ICON.file}`, import.meta.url)));
+  assert.equal(file.width, TOUCH_ICON.size);
+  assert.equal(file.height, TOUCH_ICON.size);
+  // Pixel for pixel, however the file was packed.
+  assert.ok(Buffer.from(file.rgb).equals(Buffer.from(touchIconPixels())), `${TOUCH_ICON.file} is stale: run node tools/make-logo.mjs`);
+  assert.deepEqual([...readPng(touchIconPng()).rgb], [...touchIconPixels()], 'the file the tool writes holds the pixels it drew');
+});
+
+test('the home-screen icon is the size a phone asks for, and a whole tile of the site\'s ink', () => {
+  const { size } = TOUCH_ICON;
+  assert.equal(size, 180, 'an iPhone asks for 180 pixels square');
+  const rgb = touchIconPixels();
+  assert.equal(rgb.length, size * size * 3);
+  const { at } = readIcon(rgb, size);
+  // A phone cuts the corners round itself, and shows black behind whatever a picture leaves clear.
+  // So the tile has no round corners of its own (the browser-tab icon has), and the ink reaches all four.
+  const ink = [0x0d, 0x1a, 0x14];
+  for (const [x, y] of [[0, 0], [size - 1, 0], [0, size - 1], [size - 1, size - 1], [size / 2, 0], [0, size / 2]]) {
+    assert.deepEqual(at(x, y), ink, `the pixel at ${x}, ${y}`);
+  }
+  // Two colours and the shades between them where an edge crosses a pixel: nothing else.
+  const paper = [0xf5, 0xf7, 0xf4];
+  for (let pixel = 0; pixel < size * size; pixel += 1) {
+    const share = (rgb[pixel * 3] - ink[0]) / (paper[0] - ink[0]);
+    assert.ok(share >= 0 && share <= 1, `pixel ${pixel} is outside the two colours`);
+    for (let colour = 1; colour < 3; colour += 1) {
+      assert.ok(Math.abs(rgb[pixel * 3 + colour] - (ink[colour] + (paper[colour] - ink[colour]) * share)) <= 1.5, `pixel ${pixel} is off the line from ink to paper`);
+    }
+  }
+});
+
+test('the C on the home-screen icon is the browser-tab icon\'s, larger: the same place and the same share of its tile', () => {
+  const { size } = TOUCH_ICON;
+  const { box } = readIcon(touchIconPixels(), size);
+  assert.ok(box.right > box.left && box.bottom > box.top, 'there is a C on the tile');
+  // The browser-tab icon's C, read from its own file: a tile of 64.
+  const tab = faviconSvg();
+  const tile = Number(tab.match(/viewBox="0 0 (\d+) \1"/)[1]);
+  const drawn = boxOf(pointsOf(tab.match(/<path[^>]* d="([^"]+)"/)[1]));
+  const pixel = 1 / size; // an edge can land a pixel either side
+  for (const side of ['left', 'right', 'top', 'bottom']) {
+    assert.ok(Math.abs(box[side] / size - drawn[side] / tile) <= pixel, `the C's ${side} edge is at ${(box[side] / size).toFixed(4)} of the tile, and at ${(drawn[side] / tile).toFixed(4)} on the browser-tab icon`);
+  }
+  // In the middle, and clear of the corners a phone cuts off.
+  assert.ok(Math.abs((box.left + box.right) / 2 - size / 2) <= 1, 'centred across');
+  assert.ok(Math.abs((box.top + box.bottom) / 2 - size / 2) <= 1, 'centred up and down');
+  for (const side of ['left', 'top']) assert.ok(box[side] >= size * 0.18, `the C's ${side} edge is clear of the tile's edge`);
+  for (const side of ['right', 'bottom']) assert.ok(box[side] <= size * 0.82, `the C's ${side} edge is clear of the tile's edge`);
 });

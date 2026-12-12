@@ -7,6 +7,7 @@ import {
   PLATE,
   chooseSerial,
   deriveEdition,
+  editionNote,
   formatSerial,
   mintSerial,
   mintUnlike,
@@ -206,6 +207,9 @@ function showEdition(serial, from) {
     span.append(...children);
     return span;
   };
+  // The block that names the edition is unseen until there is one (css/site.css, ".edition"). It is
+  // shown before it is written in, so that a screen reader is told of the serial as it was before.
+  root.classList.add('has-edition');
   serialEl.replaceChildren(
     group('serial__part', series),
     ' ',
@@ -213,8 +217,7 @@ function showEdition(serial, from) {
     ' ',
     group('serial__digits', ...digitSpans),
   );
-  noteEl.textContent =
-    from === 'link' ? `One of ${count}. Shared with you by link.` : `One of ${count}. Drawn for this visit.`;
+  noteEl.textContent = editionNote(from);
 
   const css = (rgb) => `rgb(${rgb.map((channel) => Math.round(channel * 255)).join(' ')})`;
   root.style.setProperty('--ink-a', css(edition.ink.a));
@@ -919,6 +922,8 @@ function boot() {
     plate = null;
   }
   root.classList.toggle('has-plate', Boolean(plate));
+  // Until one or the other is set the page keeps the plate's room (css/site.css, ".hero__slot").
+  root.classList.toggle('no-plate', !plate);
 
   view.ratio = Math.min(window.devicePixelRatio || 1, 2);
   pace.floor = Math.min(0.75, view.ratio);

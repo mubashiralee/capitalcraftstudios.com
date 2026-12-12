@@ -17,6 +17,7 @@
 import { Glide, blurOf, createFilm, landingOf, lookAt, multiply, nearestTurn, orthographic, restPhase, through, viewOf } from './domino-camera.js';
 import { DESIGNS, PATTERN, designOf } from './domino-designs.js';
 import { DOMINO, countFor, createSchedule, layRun, radiusOf } from './domino-run.js';
+import { setFigure } from './figures.js';
 import {
   BOX_FRAGMENT,
   BOX_VERTEX,
@@ -600,7 +601,7 @@ export function startDominoes({ stage, canvas, controls, button, tally, totals, 
   const showTally = (down) => {
     if (down === shown) return;
     shown = down;
-    tally.textContent = format(down);
+    setFigure(tally, format(down));
   };
   const offer = (label, live) => {
     button.textContent = label;
@@ -766,7 +767,11 @@ export function startDominoes({ stage, canvas, controls, button, tally, totals, 
     homing = false;
     waiting = -1;
     send(kit.places, run.places, gl.STATIC_DRAW);
-    for (const total of totals) total.textContent = format(run.count);
+    for (const total of totals) {
+      // The total beside the count is a figure and lines up with it. The one in the tagline is running text.
+      if (total.parentElement === tally.parentElement) setFigure(total, format(run.count));
+      else total.textContent = format(run.count);
+    }
     canvas.setAttribute(
       'aria-label',
       `A run of ${format(run.count)} dominoes standing in a double spiral. Push the first and they all fall.`,

@@ -90,6 +90,28 @@ export function outOfSight(lay, tops) {
   return tops.map((_, index) => index + 1 < tops.length && tops[index + 1] <= risen);
 }
 
+/**
+ * Which sheet lies under one point of the window. The dock near the top of the window and the
+ * "next" arrow near its foot each wear the colours of the sheet under them (js/sheets.js), and a
+ * sheet on its way up reaches the arrow long before it reaches the dock.
+ * @param {number[]} tops     how far down the window each sheet's top is, from `stackAt`
+ * @param {number} at         how far down the window the point is
+ * @param {number} [footTop]  how far down the window the foot of the page begins, if the page has one
+ * @returns {number} the place in the stack of the last sheet to have come up as far as the point
+ *   (a later sheet lies over an earlier one). `tops.length` stands for the foot of the page, once
+ *   that has come up as far.
+ */
+export function groundAt(tops, at, footTop) {
+  if (!Array.isArray(tops) || tops.length === 0) throw new RangeError('a stack needs at least one sheet');
+  real(at, 'the point');
+  if (footTop !== undefined && real(footTop, 'the top of the foot') <= at) return tops.length;
+  let ground = 0;
+  tops.forEach((top, index) => {
+    if (top <= at) ground = index;
+  });
+  return ground;
+}
+
 function known(lay, index) {
   if (!Number.isInteger(index) || index < 0 || index >= lay.heights.length) {
     throw new RangeError(`there is no sheet ${index} in a stack of ${lay.heights.length}`);
