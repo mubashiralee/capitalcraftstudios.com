@@ -143,7 +143,7 @@ function readIcon(rgb, size) {
   const box = { left: size, right: -1, top: size, bottom: -1 };
   for (let y = 0; y < size; y += 1) {
     for (let x = 0; x < size; x += 1) {
-      if (at(x, y)[0] < 129) continue; // red runs from 13 (ink) to 245 (paper): 129 is halfway
+      if (at(x, y)[0] < 128) continue; // red runs from 13 (ink) to 243 (paper): 128 is halfway
       box.left = Math.min(box.left, x);
       box.right = Math.max(box.right, x + 1);
       box.top = Math.min(box.top, y);
@@ -170,12 +170,12 @@ test('the home-screen icon is the size a phone asks for, and a whole tile of the
   const { at } = readIcon(rgb, size);
   // A phone cuts the corners round itself, and shows black behind whatever a picture leaves clear.
   // So the tile has no round corners of its own (the browser-tab icon has), and the ink reaches all four.
-  const ink = [0x0d, 0x1a, 0x14];
+  const ink = [0x0d, 0x23, 0x19]; // the page's ink (css/site.css)
   for (const [x, y] of [[0, 0], [size - 1, 0], [0, size - 1], [size - 1, size - 1], [size / 2, 0], [0, size / 2]]) {
     assert.deepEqual(at(x, y), ink, `the pixel at ${x}, ${y}`);
   }
   // Two colours and the shades between them where an edge crosses a pixel: nothing else.
-  const paper = [0xf5, 0xf7, 0xf4];
+  const paper = [0xf3, 0xf1, 0xe7]; // and its paper
   for (let pixel = 0; pixel < size * size; pixel += 1) {
     const share = (rgb[pixel * 3] - ink[0]) / (paper[0] - ink[0]);
     assert.ok(share >= 0 && share <= 1, `pixel ${pixel} is outside the two colours`);

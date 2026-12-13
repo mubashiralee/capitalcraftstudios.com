@@ -127,10 +127,12 @@ const float RULE_AT[9] = float[9](
 const float RULE_WEIGHT[9] = float[9](1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 2.4);
 const int RULE_BAND[9] = int[9](-1, 0, 0, 0, -1, 1, 1, 1, -1);
 
-// Under ultraviolet the same fan glows: five inks from aqua round to rose, all equally bright.
+// Under ultraviolet the plate glows the way the security inks of a banknote do: five inks from
+// yellow-green round through green to cyan, brightest at the orbits' end.
 const vec3 UV_RAMP[5] = vec3[5](
-  vec3(0.34, 0.90, 0.86), vec3(0.40, 0.72, 1.0), vec3(0.61, 0.60, 1.0), vec3(0.83, 0.56, 1.0), vec3(1.0, 0.56, 0.83));
-const vec3 UV_HOT = vec3(1.0, 0.54, 0.30);
+  vec3(0.848, 0.979, 0.323), vec3(0.564, 0.993, 0.467), vec3(0.340, 0.977, 0.691), vec3(0.321, 0.939, 0.906), vec3(0.374, 0.884, 0.998));
+// The ink that only shows under ultraviolet (the edition's number, the seal's mark): the page's --hidden (css/site.css).
+const vec3 UV_HOT = vec3(1.0, 0.482, 0.322);
 
 vec2 gDx;        // how far the plate point moves per device px, across
 vec2 gDy;        // ... and up
@@ -639,9 +641,10 @@ void main() {
   vec4 acc = gInk + vec4(0.0, 0.0, 0.0, shade) * (1.0 - gInk.a);
   acc.rgb += glow(gIris) * min(gHalo, 1.5) * 0.09 * uUV * (0.3 + 0.9 * gNear);
 
-  // The points of the pens: hot in daylight, white-hot under ultraviolet.
+  // The points of the pens: the red of a serial number in daylight, pale yellow-green under
+  // ultraviolet. The page's --pen is the same (css/site.css).
   float spark = min(gSpark, 1.0);
-  vec3 hot = mix(vec3(0.92, 0.34, 0.10), vec3(1.0, 0.84, 0.62), uUV);
+  vec3 hot = mix(vec3(0.871, 0.247, 0.125), vec3(0.937, 0.961, 0.686), uUV);
   acc = vec4(hot * spark, spark) + acc * (1.0 - spark);
 
   // ---- The seal: a disc of polished black stone with the mark engraved in it.

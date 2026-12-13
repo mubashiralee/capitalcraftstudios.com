@@ -34,18 +34,20 @@ export const PLATE = deepFreeze({
 
 /**
  * Ink pairs. Each plate is printed in two inks that blend across it, the way
- * banknotes are ("iris printing"). Curated so that every pair works on the
- * pale paper and next to the black text.
+ * banknotes are ("iris printing"), and every plate is green intaglio, as a
+ * banknote is: each pair is a green and a deeper partner (teal, blue or slate).
+ * The green comes first. It is the page's accent in daylight (js/main.js sets
+ * --ink-a from it), so it is never swapped for its partner.
  */
 export const INK_PAIRS = deepFreeze([
-  { name: 'emerald and ink blue', a: '#0b5d45', b: '#1d2f7a' },
-  { name: 'oxblood and aubergine', a: '#7a1f2b', b: '#3a1d5c' },
-  { name: 'prussian blue and teal', a: '#12355b', b: '#0e6b66' },
-  { name: 'sepia and olive', a: '#5a3a1e', b: '#4a5a1c' },
-  { name: 'violet and rose', a: '#3b2a8c', b: '#8c2a5a' },
-  { name: 'graphite and emerald', a: '#1e2a2a', b: '#0b6b4a' },
-  { name: 'navy and burgundy', a: '#142a5c', b: '#6b1f3a' },
-  { name: 'forest and bronze', a: '#1f4a2a', b: '#7a5a1a' },
+  { name: 'emerald and teal', a: '#0b5d45', b: '#0e6b66' },
+  { name: 'bottle and prussian', a: '#0f4d3a', b: '#12355b' },
+  { name: 'jade and peacock', a: '#13644a', b: '#155a6e' },
+  { name: 'pine and slate', a: '#1f4a3a', b: '#2c4a6e' },
+  { name: 'viridian and ink blue', a: '#0f6655', b: '#1d2f7a' },
+  { name: 'forest and emerald', a: '#1f5a32', b: '#0b6b4a' },
+  { name: 'malachite and navy', a: '#0e6a4f', b: '#142a5c' },
+  { name: 'sea green and steel', a: '#2e6b57', b: '#2b5878' },
 ]);
 
 // ---------------------------------------------------------------------------
@@ -267,12 +269,15 @@ export function deriveEdition(input) {
 
 function drawInk(random) {
   const pair = whole(random, 0, INK_PAIRS.length - 1);
-  const flip = random() < 0.5;
+  // Editions once tossed a coin here to swap the two inks. The pair is no longer swapped (the green
+  // comes first), but the coin is still tossed, so that every serial draws the angle below that it
+  // always drew, and a link shared before keeps its plate.
+  random();
   const { a, b } = INK_PAIRS[pair];
   return {
     pair,
-    a: hexToRgb(flip ? b : a),
-    b: hexToRgb(flip ? a : b),
+    a: hexToRgb(a),
+    b: hexToRgb(b),
     angle: turn(random),
   };
 }

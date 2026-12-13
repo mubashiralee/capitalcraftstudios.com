@@ -396,6 +396,31 @@ test('every plate stays inside what the renderer can draw', () => {
   assert.equal(inkSeen.size, INK_PAIRS.length, 'every ink pair should turn up');
 });
 
+/** Where an ink sits round the colour wheel, in degrees (OKLCH hue), worked out here, not with the code under test. */
+function hueOf([red, green, blue]) {
+  const linear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const [r, g, b] = [red, green, blue].map(linear);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const greenRed = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const blueYellow = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  return ((Math.atan2(blueYellow, greenRed) * 180) / Math.PI + 360) % 360;
+}
+
+test('every edition is printed green first: its first ink is the pair\'s green, never swapped for its partner', () => {
+  // The first ink is the page's accent in daylight (the dots on the orbits, the names of the sheets),
+  // so it has to be a green on every visit.
+  const rgbOf = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
+  for (const serial of manySerials(400)) {
+    const { ink } = deriveEdition(serial);
+    const { a, b, name } = INK_PAIRS[ink.pair];
+    assert.deepEqual([ink.a, ink.b], [rgbOf(a), rgbOf(b)], `${serial}: ${name} was dealt the other way round`);
+    const hue = hueOf(ink.a);
+    assert.ok(hue >= 145 && hue <= 180, `${serial}: the first ink of ${name} is at ${hue.toFixed(1)} degrees, not a green`);
+  }
+});
+
 test('the plate of a known serial never changes (golden)', () => {
   // Same warning as the seed golden: this is what a shared link reproduces.
   const edition = deriveEdition('CC26-KQX-418207');
@@ -406,10 +431,14 @@ test('the plate of a known serial never changes (golden)', () => {
 // One change since, made before the site went live (so no shared link drew the
 // old plate): on 15 November 2026 the seal was widened to carry the full logo,
 // which narrows the inner band. Only the inner band's numbers moved.
+// A second, on 13 December 2026, after it went live: the owner chose the Banknote
+// palette, and every plate became green intaglio. Only the two inks moved (this
+// serial's pair became jade and peacock); its pattern and its angle are as they
+// were, so a link shared before still draws the same plate, in green.
 const GOLDEN = {
   seeds: [3170553454,1203336375,568024509,1609991821],
   stream: [0.3048645700328052,0.07213532645255327,0.6682987969834358],
-  plate: "{\"serial\":\"CC26-KQX-418207\",\"ink\":{\"pair\":2,\"a\":[0.07058823529411765,0.20784313725490197,0.3568627450980392],\"b\":[0.054901960784313725,0.4196078431372549,0.4],\"angle\":1.1543246478320754},\"inner\":{\"kind\":\"rings\",\"radius\":0.404,\"width\":0.192,\"families\":[{\"rings\":11,\"rays\":0,\"lobes\":8,\"amp\":1.587108202993404,\"twist\":-1.4601035029627383,\"phase\":0.8797937000133003},{\"rings\":11,\"rays\":0,\"lobes\":8,\"amp\":1.587108202993404,\"twist\":1.4601035029627383,\"phase\":0.8797937000133003}]},\"outer\":{\"kind\":\"rays\",\"radius\":0.7675000000000001,\"width\":0.275,\"families\":[{\"rings\":7,\"rays\":160,\"lobes\":0,\"amp\":0.7232309223036282,\"twist\":9.42477796076938,\"phase\":1.2807145202947234},{\"rings\":-7,\"rays\":160,\"lobes\":0,\"amp\":0.7232309223036282,\"twist\":9.42477796076938,\"phase\":4.422307173884516}]},\"braids\":[{\"waves\":37,\"strands\":4,\"phase\":4.2863310742770295},{\"waves\":50,\"strands\":2,\"phase\":1.1220981498119358}],\"orbits\":[{\"radius\":1.1535147235474548,\"lobes\":2,\"amp\":0.011305687815416604,\"phase\":2.9670775688388833},{\"radius\":1.4117041943482123,\"lobes\":4,\"amp\":0.026269785658922046,\"phase\":1.343893614586167},{\"radius\":1.7492632426351309,\"lobes\":6,\"amp\":0.015681255135219542,\"phase\":3.5743503573080586},{\"radius\":2.1187118688292803,\"lobes\":6,\"amp\":0.014823186407331377,\"phase\":2.964525695503116},{\"radius\":2.6138747531201694,\"lobes\":6,\"amp\":0.01943616850161925,\"phase\":3.0293785919037073}],\"bodies\":[{\"orbit\":0,\"angle\":5.223168639009433,\"period\":118.06871361633182},{\"orbit\":1,\"angle\":1.471775298258617,\"period\":159.06768002649386},{\"orbit\":2,\"angle\":3.5843235906373003,\"period\":193.07787883337627},{\"orbit\":3,\"angle\":6.09857696850216,\"period\":287.92664544153627},{\"orbit\":4,\"angle\":2.003816876467006,\"period\":343.70095209897806}],\"seal\":{\"teeth\":72,\"hue\":0.5795042961835861},\"drop\":{\"take\":0.8843503003008664,\"turn\":-0.753709273505956},\"stamps\":[{\"waves\":12,\"strands\":12,\"phase\":3.56280692132333},{\"waves\":5,\"strands\":12,\"phase\":6.208890968636461},{\"waves\":9,\"strands\":8,\"phase\":5.921652821797555}],\"spin\":-1,\"fibres\":148919678}",
+  plate: "{\"serial\":\"CC26-KQX-418207\",\"ink\":{\"pair\":2,\"a\":[0.07450980392156863,0.39215686274509803,0.2901960784313726],\"b\":[0.08235294117647059,0.35294117647058826,0.43137254901960786],\"angle\":1.1543246478320754},\"inner\":{\"kind\":\"rings\",\"radius\":0.404,\"width\":0.192,\"families\":[{\"rings\":11,\"rays\":0,\"lobes\":8,\"amp\":1.587108202993404,\"twist\":-1.4601035029627383,\"phase\":0.8797937000133003},{\"rings\":11,\"rays\":0,\"lobes\":8,\"amp\":1.587108202993404,\"twist\":1.4601035029627383,\"phase\":0.8797937000133003}]},\"outer\":{\"kind\":\"rays\",\"radius\":0.7675000000000001,\"width\":0.275,\"families\":[{\"rings\":7,\"rays\":160,\"lobes\":0,\"amp\":0.7232309223036282,\"twist\":9.42477796076938,\"phase\":1.2807145202947234},{\"rings\":-7,\"rays\":160,\"lobes\":0,\"amp\":0.7232309223036282,\"twist\":9.42477796076938,\"phase\":4.422307173884516}]},\"braids\":[{\"waves\":37,\"strands\":4,\"phase\":4.2863310742770295},{\"waves\":50,\"strands\":2,\"phase\":1.1220981498119358}],\"orbits\":[{\"radius\":1.1535147235474548,\"lobes\":2,\"amp\":0.011305687815416604,\"phase\":2.9670775688388833},{\"radius\":1.4117041943482123,\"lobes\":4,\"amp\":0.026269785658922046,\"phase\":1.343893614586167},{\"radius\":1.7492632426351309,\"lobes\":6,\"amp\":0.015681255135219542,\"phase\":3.5743503573080586},{\"radius\":2.1187118688292803,\"lobes\":6,\"amp\":0.014823186407331377,\"phase\":2.964525695503116},{\"radius\":2.6138747531201694,\"lobes\":6,\"amp\":0.01943616850161925,\"phase\":3.0293785919037073}],\"bodies\":[{\"orbit\":0,\"angle\":5.223168639009433,\"period\":118.06871361633182},{\"orbit\":1,\"angle\":1.471775298258617,\"period\":159.06768002649386},{\"orbit\":2,\"angle\":3.5843235906373003,\"period\":193.07787883337627},{\"orbit\":3,\"angle\":6.09857696850216,\"period\":287.92664544153627},{\"orbit\":4,\"angle\":2.003816876467006,\"period\":343.70095209897806}],\"seal\":{\"teeth\":72,\"hue\":0.5795042961835861},\"drop\":{\"take\":0.8843503003008664,\"turn\":-0.753709273505956},\"stamps\":[{\"waves\":12,\"strands\":12,\"phase\":3.56280692132333},{\"waves\":5,\"strands\":12,\"phase\":6.208890968636461},{\"waves\":9,\"strands\":8,\"phase\":5.921652821797555}],\"spin\":-1,\"fibres\":148919678}",
 };
 
 test('the front page as served carries no count of editions and keeps the serial to the line marked for screen readers', () => {

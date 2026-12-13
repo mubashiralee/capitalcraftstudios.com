@@ -535,54 +535,60 @@ function fromOklab([L, a, b]) {
   ];
 }
 
-/** How light every ink is (OKLab lightness): dark enough for a hairline to read on pale paper. */
-const INK_LIGHTNESS = [0.42, 0.46];
-/** How strong an ink may be (OKLab chroma). Each is as rich as this, or as rich as a screen can show. */
-const INK_STRENGTH = 0.17;
-/**
- * How much of the colour wheel the five inks fan across, in turns. Under a
- * third and neighbours are hard to tell apart on a hairline; much over, and
- * the ends are near-opposites that fight.
- */
-const INK_FAN = [1 / 3, 5 / 12];
+/** The hue every plate is drawn from: green (OKLab hue, radians). Of an edition's two inks, the one nearer it leads. */
+const GREEN = (160 / 360) * TAU;
+/** How far the five inks turn from the green toward its partner, in radians: never less, and never more. */
+const INK_TURN = [(12 / 360) * TAU, (40 / 360) * TAU];
+/** How light the middle ink is (OKLab lightness), whatever the pair: never lighter or darker than this. */
+const INK_LIGHTNESS = [0.34, 0.38];
+/** How much darker the last ink is than the first, in even steps: the plate's lines are told apart by depth. */
+const INK_DEPTH = 0.16;
+/** How strong every ink is (OKLab chroma), or as strong as a screen can show at its lightness. */
+const INK_STRENGTH = 0.12;
+
+/** How far one hue is from another, the short way round, in radians (0..π). */
+const away = (hue, from) => Math.abs(mod(hue - from + Math.PI, TAU) - Math.PI);
 
 /**
- * The five inks the ten lines are mixed from: a fan of hues centred between
- * the edition's two inks and wide enough to take both in. All five are the
- * same weight (one lightness, each as rich as it can be), so they read as one
- * family in different colours and none stands out from the rest.
+ * The five inks the ten lines are mixed from: one green laid on at five
+ * depths, as on an engraved banknote. They start at the greener of the
+ * edition's two inks and turn a short way toward its partner, never past teal
+ * and never toward olive, so a navy partner deepens the plate without turning
+ * it blue. They step from light to deep, so every band laces a light line
+ * with a dark one.
  * @param {number[]} first   the edition's first ink, [red, green, blue] 0..1
  * @param {number[]} second  its second
- * @returns {number[][]} five inks, from the first ink's side of the fan to the second's
+ * @returns {number[][]} five inks, from the lightest (the orbits') to the deepest (the rim's)
  */
 export function inkRamp(first, second) {
-  const [L1, a1, b1] = toOklab(first);
-  const [L2, a2, b2] = toOklab(second);
-  const c1 = Math.hypot(a1, b1);
-  const c2 = Math.hypot(a2, b2);
-  // A grey ink has no hue of its own: let it borrow the other's.
-  const h1 = c1 < 0.03 ? Math.atan2(b2, a2) : Math.atan2(b1, a1);
-  const h2 = c2 < 0.03 ? h1 : Math.atan2(b2, a2);
-  const swing = mod(h2 - h1 + Math.PI, TAU) - Math.PI; // from the first ink to the second, the short way round
-  const fan = (swing < 0 ? -1 : 1) * TAU * Math.min(INK_FAN[1], Math.max(INK_FAN[0], (1.7 * Math.abs(swing)) / TAU));
-  const middle = h1 + swing / 2;
-  const lightness = Math.min(INK_LIGHTNESS[1], Math.max(INK_LIGHTNESS[0], (L1 + L2) / 2));
-  const shows = (rgb) => rgb.every((channel) => channel >= 0 && channel <= 1);
+  const measure = (rgb) => {
+    const [L, a, b] = toOklab(rgb);
+    return { L, hue: Math.atan2(b, a) };
+  };
+  const [green, partner] = [measure(first), measure(second)].sort((x, y) => away(x.hue, GREEN) - away(y.hue, GREEN));
+  const swing = mod(partner.hue - green.hue + Math.PI, TAU) - Math.PI; // from the green to its partner, the short way round
+  // A partner on the olive side turns the plate toward teal all the same.
+  const turn = Math.min(INK_TURN[1], Math.max(INK_TURN[0], swing));
+  const lightness = Math.min(INK_LIGHTNESS[1], Math.max(INK_LIGHTNESS[0], (green.L + partner.L) / 2));
+  const shows = (rgb) => rgb.every((channel) => channel >= -1e-6 && channel <= 1 + 1e-6);
 
   return [0, 0.25, 0.5, 0.75, 1].map((t) => {
-    const hue = middle + fan * (t - 0.5);
-    const ink = (strength) => fromOklab([lightness, strength * Math.cos(hue), strength * Math.sin(hue)]);
-    // The richest this hue can be and still be shown on a screen.
-    let low = 0;
-    let high = INK_STRENGTH;
-    if (!shows(ink(high))) {
+    // The first ink, the lightest, draws the orbits, which cross the words.
+    const depth = lightness + INK_DEPTH * (0.5 - t);
+    const hue = green.hue + turn * t;
+    const ink = (strength) => fromOklab([depth, strength * Math.cos(hue), strength * Math.sin(hue)]);
+    // As strong as INK_STRENGTH, or the strongest this hue can be at this depth and still be shown on a screen.
+    let strength = INK_STRENGTH;
+    if (!shows(ink(strength))) {
+      let low = 0;
+      let high = INK_STRENGTH;
       for (let i = 0; i < 24; i += 1) {
-        const strength = (low + high) / 2;
-        if (shows(ink(strength))) low = strength;
-        else high = strength;
+        const between = (low + high) / 2;
+        if (shows(ink(between))) low = between;
+        else high = between;
       }
-      high = low;
+      strength = low;
     }
-    return ink(high).map((channel) => toScreen(Math.min(1, Math.max(0, channel))));
+    return ink(strength).map((channel) => toScreen(Math.min(1, Math.max(0, channel))));
   });
 }

@@ -12,28 +12,28 @@ description: Precision tactile studio, Linear dark-surface discipline, Stripe fi
 
 CapitalCraft Studios presents software as crafted physical instruments—engraved security plates, calibrated domino hardware, air-gapped signal boxes, and broadsheet financial ledgers—set inside an editorial showcase with strict zero-tracker, zero-inline-script Content Security Policy (`default-src 'none'`).
 
-- **Primary Daylight canvas**: Crisp archival linen (`#f5f7f4`) and raised white cotton (`#ffffff`) with deep forest-charcoal ink (`#0d1a14`).
-- **Secondary UV light mode**: Deep violet-black stage (`#0c0820` / `#171138`) exposing engraved edition metadata, security fibres, and ember audit proof (`#ff8a4c`).
+- **Primary Daylight canvas (the Banknote palette, chosen 13 Dec 2026)**: Green intaglio on cotton, the way a banknote is printed. Cotton paper (`#f3f1e7`), raised cotton (`#fbfaf4`) and green-black ink (`#0d2319`). Every edition's plate is engraved in one green at five depths, dealt from eight green ink pairs (`js/edition.js`), and its pens draw in serial-number red (`#de3f20`).
+- **Secondary UV light mode**: A blue-black stage (`#070817` / `#13152a`). The plate glows the yellow-green to cyan of security ink (accent `#cff846`), and the hidden lettering (edition metadata, the proof beside each principle) glows red-orange (`#ff7b52`). The lamp's own light stays violet on the seal's black stone.
 - **Product sheet worlds**: Each flagship work keeps its sovereign chromatic room (`#08090a` obsidian + `#e9bd55` gold for Money Tycoon; `#0b0a14` + `#ff4d9a` reactor pink for Domino Reactor; `#0b1f2a` + `#8fd3e8`/`#ffb547` signal cyan/amber for Orchestration Hub; `#fbf2ea` bisque / `#fffdfb` broadsheet alabaster + `#0e241b` racing green / `#0e5c3e` solvency emerald / `#2747d8` cobalt accent for Capitalcraft Books).
 
 ## Colors
 
 ```yaml
 colors:
-  primary: "#0d1a14"
+  primary: "#0d2319"
   daylight:
-    surface: "#f5f7f4"
-    surface-raised: "#ffffff"
-    ink-soft: "#48554e"
-    desk: "#0a120e"
-    focus: "#1d2f7a"
-    accent: "#12355b"
+    surface: "#f3f1e7"
+    surface-raised: "#fbfaf4"
+    ink-soft: "#4c5d53"
+    desk: "#08150f"
+    focus: "#005c41"
+    accent: "#0b5d45"
   uv:
-    surface: "#0c0820"
-    surface-raised: "#171138"
-    ink: "#ece9ff"
-    ink-soft: "#aca6da"
-    proof: "#ff8a4c"
+    surface: "#070817"
+    surface-raised: "#13152a"
+    ink: "#eeeffa"
+    ink-soft: "#b1b5d1"
+    proof: "#ff7b52"
   broadsheet:
     ground: "#fbf2ea"
     plate: "#fffdfb"

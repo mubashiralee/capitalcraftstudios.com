@@ -102,6 +102,25 @@ test('before the page paints, the browser\'s bars already have the colour of the
   }
 });
 
+test('the bars are the colour of the paper in each light, and every page asks for the daylight paper before its scripts run', () => {
+  // The paper is decided in the stylesheet: the root's --paper, and the root's again in UV light.
+  const sheet = readFileSync(new URL('../css/site.css', import.meta.url), 'utf8');
+  const paperIn = (selector) => {
+    const start = sheet.indexOf(`${selector} {`);
+    assert.ok(start >= 0, `the stylesheet has no ${selector} block`);
+    const block = sheet.slice(start, sheet.indexOf('}', start));
+    return block.match(/--paper:\s*(#[0-9a-f]{6});/)?.[1];
+  };
+  const paper = { daylight: paperIn(':root'), uv: paperIn(':root[data-theme="uv"]') };
+  assert.deepEqual(LAMP, paper, 'the lamp gives the bars the colour of the paper');
+
+  for (const name of ['index.html', '404.html', 'money-tycoon/privacy-policy/index.html', 'money-tycoon/terms-of-service/index.html']) {
+    const page = readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
+    const asked = page.match(/<meta name="theme-color" content="(#[0-9a-f]{6})">/)?.[1];
+    assert.equal(asked, paper.daylight, `${name} asks for a bar of another colour`);
+  }
+});
+
 test('a page with no such tag opens in its light all the same', () => {
   const page = open({ dark: true, hasBar: false });
   assert.equal(page.light, 'uv');

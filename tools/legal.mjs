@@ -179,7 +179,7 @@ export function legalPage(document, data, home) {
   <!-- Printed by tools/make-legal.mjs from ${document.data}. Change the data, not this file. -->
   ${shared(home, /<meta http-equiv="Content-Security-Policy" content="[^"]*">/, 'Content-Security-Policy')}
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#f5f7f4">
+  <meta name="theme-color" content="#f3f1e7">
 
   <link rel="canonical" href="https://capitalcraftstudios.com/money-tycoon/${document.slug}/">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">

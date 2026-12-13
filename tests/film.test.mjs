@@ -167,7 +167,7 @@ function seen([red, green, blue]) {
 /** Degrees from one hue to another, the short way round: -180..180. */
 const hueTurn = (from, to) => ((to - from + 540) % 360) - 180;
 
-test('the five inks are a family: an even fan of hues, all of one weight, that a screen can show', () => {
+test('the five inks are one green laid on at five depths: never olive, never blue, never grey', () => {
   for (const edition of editions) {
     const ramp = inkRamp(edition.ink.a, edition.ink.b);
     const where = `${edition.serial} (${INK_PAIRS[edition.ink.pair].name})`;
@@ -178,34 +178,30 @@ test('the five inks are a family: an even fan of hues, all of one weight, that a
     }
     const inks = ramp.map(seen);
 
-    // Told apart: each ink is a clear step round the colour wheel from the last,
-    // always the same way. Not a rainbow: the whole fan is well short of half the wheel.
-    const steps = inks.slice(1).map((ink, index) => hueTurn(inks[index].hue, ink.hue));
-    for (const step of steps) {
-      assert.equal(Math.sign(step), Math.sign(steps[0]), `${where}: the fan doubles back (${steps.map(Math.round)})`);
-      assert.ok(Math.abs(step) >= 26, `${where}: two inks are too alike, ${Math.abs(step).toFixed(1)} degrees apart`);
-      assert.ok(Math.abs(step) <= 40, `${where}: two inks are too far apart, ${Math.abs(step).toFixed(1)} degrees`);
-    }
+    // Green intaglio, as on a banknote: every ink is a green or a blue-green. Yellower is olive,
+    // and bluer leaves the family.
+    for (const ink of inks) assert.ok(ink.hue >= 155 && ink.hue <= 220, `${where}: an ink at ${ink.hue.toFixed(1)} degrees is not a green`);
+    for (const ink of inks) assert.ok(ink.strength >= 0.04, `${where}: an ink is nearly grey (${ink.strength.toFixed(3)})`);
 
-    // Nothing sticks out: all five are the same weight on the paper, and none is a grey.
-    const lightest = Math.max(...inks.map((ink) => ink.lightness));
-    const darkest = Math.min(...inks.map((ink) => ink.lightness));
-    assert.ok(lightest - darkest <= 0.06, `${where}: lightness runs from ${darkest.toFixed(2)} to ${lightest.toFixed(2)}`);
-    assert.ok(darkest >= 0.36 && lightest <= 0.5, `${where}: lightness ${darkest.toFixed(2)} to ${lightest.toFixed(2)}`);
-    for (const ink of inks) assert.ok(ink.strength >= 0.05, `${where}: an ink is nearly grey (${ink.strength.toFixed(3)})`);
+    // The plate starts from one of the edition's own inks, and turns a little further toward teal
+    // with each ink, the same way every time.
+    const own = [edition.ink.a, edition.ink.b].map(seen);
+    assert.ok(Math.min(...own.map((ink) => Math.abs(hueTurn(ink.hue, inks[0].hue)))) < 1, `${where}: the first ink is neither of the edition's own`);
+    const steps = inks.slice(1).map((ink, index) => hueTurn(inks[index].hue, ink.hue));
+    for (const step of steps) assert.ok(step >= 2 && step <= 11, `${where}: a step of ${step.toFixed(1)} degrees round the wheel`);
+
+    // Told apart by depth: each ink is a clear, even step darker than the last. The lightest draws
+    // the orbits, which cross the words; the deepest draws the rim.
+    for (let index = 1; index < inks.length; index += 1) {
+      const step = inks[index - 1].lightness - inks[index].lightness;
+      assert.ok(step >= 0.035 && step <= 0.045, `${where}: ink ${index + 1} is ${step.toFixed(3)} darker than the one before`);
+    }
+    assert.ok(inks[0].lightness <= 0.47 && inks[4].lightness >= 0.26, `${where}: lightness ${inks[4].lightness.toFixed(2)} to ${inks[0].lightness.toFixed(2)}`);
 
     // Every ink must stay dark enough to read as a hairline on pale paper.
     for (const [red, green, blue] of ramp) {
       const luma = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
       assert.ok(luma < 0.42, `${where}: an ink is too pale (${luma.toFixed(2)})`);
-    }
-
-    // The fan is built round the edition's own two inks: both lie inside it.
-    const span = hueTurn(inks[0].hue, inks[2].hue) + hueTurn(inks[2].hue, inks[4].hue);
-    for (const own of [edition.ink.a, edition.ink.b].map(seen)) {
-      if (own.strength < 0.03) continue; // a grey has no hue to place
-      const into = hueTurn(inks[0].hue, own.hue) / span;
-      assert.ok(into > -0.02 && into < 1.02, `${where}: an ink of the edition lies outside its fan (${into.toFixed(2)})`);
     }
   }
 });

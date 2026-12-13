@@ -53,9 +53,9 @@ function tracedRing(radius, tone) {
   return `<path class="ink-${tone}${TRACED}" stroke="${tone === 'a' ? INK_A : INK_B}" d="M${r} 0A${r} ${r} 0 1 1 -${r} 0A${r} ${r} 0 1 1 ${r} 0Z"/>`;
 }
 
-// Presentation colours for when the SVG stands alone (as an image file).
-// On the page, the .ink-a / .ink-b classes override them with the edition's inks.
-const INK_A = '#12355b';
+// Presentation colours for when the SVG stands alone (as an image file): the first ink pair's
+// (js/edition.js). On the page, the .ink-a / .ink-b classes override them with the edition's inks.
+const INK_A = '#0b5d45';
 const INK_B = '#0e6b66';
 
 /** How far the logo reaches across the seal, as a share of the seal's radius. The rest is the seal's rim. */
@@ -105,8 +105,9 @@ export function rosetteMarkup({ waves, strands, phase }) {
 /** How many lines a band has: one for each ink of the edition's fan. */
 export const BAND_LINES = 5;
 
-// A band's colours when its SVG stands alone. On the page the .band__line--N classes set the edition's inks.
-const BAND_INKS = ['#12355b', '#10506d', '#0e6b66', '#256a45', '#55641f'];
+// A band's colours when its SVG stands alone: the first ink pair's five inks (js/film.js, inkRamp).
+// On the page the .band__line--N classes set the edition's inks.
+const BAND_INKS = ['#00684d', '#005b48', '#004e42', '#00423b', '#003633'];
 
 /** A smooth line through points: each point steers the curve, which passes midway between neighbours. */
 function smooth(points) {

@@ -3,7 +3,8 @@
 
 import { reduceMotion } from './motion.js';
 
-const PAPER = { daylight: '#f5f7f4', uv: '#0c0820' };
+/** The paper in each light (css/site.css), for the browser's own bars. */
+const PAPER = { daylight: '#f3f1e7', uv: '#070817' };
 const KEY = 'cc-light';
 
 /**

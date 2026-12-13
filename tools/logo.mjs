@@ -15,8 +15,9 @@ export { LOGO_BOX, logoPath, placePath };
 /** The pages whose header carries the logo, relative to the site folder. */
 export const PAGES_WITH_LOGO = Object.freeze(['index.html', 'money-tycoon/privacy-policy/index.html', 'money-tycoon/terms-of-service/index.html']);
 
-const INK = '#0d1a14';
-const PAPER = '#f5f7f4';
+// The page's own ink and paper (css/site.css): green-black on cotton.
+const INK = '#0d2319';
+const PAPER = '#f3f1e7';
 
 /** The logo as it sits in a page header: it takes the colour of the text around it. */
 export function headerLogo() {
