@@ -1492,9 +1492,14 @@ html.no-plate .speed {
   text-wrap: balance;
 }
 
-/* A statement made of short sentences breaks between them, never inside one. */
+/* A statement made of short sentences breaks between them, and a sentence longer than its line
+   breaks between its words. A word is broken only where it is longer than its line and the gutter
+   beside it together: "exceptions." at about twice the text size on a small phone, where left
+   whole it ran past the edge of its sheet and was cut off. A box of this kind is otherwise never
+   narrower than its longest word, whatever the rule on breaking words says. */
 .statement .beat {
   display: inline-block;
+  max-width: calc(100% + var(--gutter));
 }
 
 /* A statement with a few lines beside it. */
