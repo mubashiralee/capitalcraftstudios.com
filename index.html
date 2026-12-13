@@ -109,11 +109,10 @@
         <div class="hero__slot" data-plate-slot aria-hidden="true"></div>
 
         <div class="edition" data-keep-clear aria-live="polite">
-          <p class="edition__serial">
-            <span class="visually-hidden">This page is edition </span>
-            <span class="serial" data-serial></span>
-          </p>
-          <p class="edition__note" data-edition-note>One of 13,824,000,000. Drawn for this visit.</p>
+          <!-- Which plate this is: said to screen readers each time one is drawn, and not shown. -->
+          <p class="visually-hidden">This page is edition <span data-serial></span></p>
+          <!-- A link the browser would not copy is shown here, to be copied by hand. -->
+          <p class="edition__link" data-edition-link hidden></p>
           <p class="edition__actions">
             <button class="chip" type="button" data-redraw>Redraw</button>
             <button class="chip" type="button" data-copy>Copy link</button>

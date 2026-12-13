@@ -158,18 +158,6 @@ export function chooseSerial({ link, mint, last = null, reload = false }) {
   return { serial: mintUnlike({ last, mint }), origin: 'visit' };
 }
 
-/**
- * The line under the serial: how many editions there are, and how this one came to the page.
- * The front page carries the line of a fresh visit in its markup, so that it has its room before
- * the scripts arrive; tests/edition.test.mjs holds the two together.
- * @param {'link' | 'visit'} origin  from `chooseSerial`
- */
-export function editionNote(origin) {
-  if (origin !== 'link' && origin !== 'visit') throw new RangeError(`Not a way an edition comes (by link or by visit): ${describe(origin)}`);
-  const count = EDITION_COUNT.toLocaleString('en-GB');
-  return origin === 'link' ? `One of ${count}. Shared with you by link.` : `One of ${count}. Drawn for this visit.`;
-}
-
 // ---------------------------------------------------------------------------
 // Seeded randomness
 // ---------------------------------------------------------------------------

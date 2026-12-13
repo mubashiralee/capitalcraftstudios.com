@@ -780,14 +780,6 @@ h1 .line {
   width: fit-content; /* each line as wide as its own word, not as the longest: see ".hero__copy > *" */
 }
 
-/* Under about 705px of window height the headline gives up size, so that the buttons keep 16px of
-   air above the edition and the hero fits its window down to 600px high. */
-@media (min-width: 900px) {
-  .hero__copy h1 {
-    font-size: min(var(--step-0), max(3.75rem, min(27.5vh - 98px, 37vh - 160px)));
-  }
-}
-
 .lede {
   max-width: 30ch;
   margin-top: clamp(20px, 3vh, 34px);
@@ -845,62 +837,26 @@ html.no-plate .hero__slot {
   display: none;
 }
 
-/* Until the scripts have drawn an edition there is nothing to say about one, and nothing for its
-   buttons to do. The block is unseen until then and keeps its room: the line of a fresh visit is
-   in the page's markup, and the serial's line and the speed bar have theirs. It arrives with its
-   edition (see "Arrival"), and the words above it stay where they are. */
+/* Until the scripts have drawn an edition its buttons have nothing to do. The block is unseen until
+   then and keeps its room. It arrives with its edition (see "Arrival"), and the words above it
+   stay where they are. */
 .js:not(.has-edition) .edition {
   visibility: hidden;
 }
 
-.edition__serial {
-  /* The room of its line, before the serial is written in: the last numeral is 1.6 times 1.0625rem. */
-  min-height: 1.7rem;
-  color: var(--accent);
-  font-stretch: 112%;
-  font-weight: 650;
-  line-height: 1;
+/* The page says which edition it shows to screen readers, and does not print it. Each child of
+   the block is made as wide as what it holds (".edition > *", above); this one keeps its pixel. */
+.edition > .visually-hidden {
+  width: 1px;
+  pointer-events: none;
 }
 
-/* Banknote serials climb in size from the first numeral to the last. */
-.serial {
-  display: inline-flex;
-  flex-wrap: wrap; /* at very large text sizes the numerals go under the letters */
-  align-items: baseline;
-  gap: 0.5ch;
-  font-size: 1.0625rem;
-  font-variant-numeric: tabular-nums lining-nums;
-  letter-spacing: 0.03em;
-}
-
-.serial__digits {
-  display: inline-flex;
-  align-items: baseline;
-}
-
-.serial__digits span:nth-child(1) { font-size: 1em; }
-.serial__digits span:nth-child(2) { font-size: 1.12em; }
-.serial__digits span:nth-child(3) { font-size: 1.24em; }
-.serial__digits span:nth-child(4) { font-size: 1.36em; }
-.serial__digits span:nth-child(5) { font-size: 1.48em; }
-.serial__digits span:nth-child(6) { font-size: 1.6em; }
-
-.edition__note {
+/* A link the browser would not copy, shown so that it can be copied by hand (main.js, "copyLink").
+   It breaks wherever it must: on a phone it is longer than its line. */
+.edition__link {
   color: var(--ink-soft);
   font-size: var(--step-small);
-  text-wrap: pretty;
-}
-
-/* The line has two wordings: one for a fresh visit, and a longer one for an edition that came by a
-   link. The page comes with the first, to keep its room until the scripts arrive. On a window
-   between 303 and 332px wide the first fitted on one line and the second took two, and the words
-   above moved when the scripts wrote it. On the narrowest phones both now stand on two lines,
-   sentence over sentence. */
-@media (max-width: 339px) {
-  .edition__note {
-    max-width: 12.5rem;
-    text-wrap: balance;
-  }
+  overflow-wrap: anywhere;
 }
 
 .edition__actions {
@@ -908,7 +864,17 @@ html.no-plate .hero__slot {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
-  margin-top: 8px;
+}
+
+/* In a window of two columns under 1,000px wide the row is up to 42px longer than this block's
+   column, and the speed bar went to a line of its own: 48px that a window under 640px high does
+   not have, so the hero stood taller than its window. There the block takes one more twelfth and
+   the row keeps to one line. (Not in a window of 800px or taller, where the arrow stands at the
+   end of the column: see the next rule.) */
+@media (min-width: 900px) and (max-width: 999.98px) and (max-height: 799.98px) {
+  .edition {
+    grid-column: 1 / span 7;
+  }
 }
 
 /* In a window of two columns that is taller than 800px the arrow stands in the middle of the foot
@@ -1223,7 +1189,6 @@ html.no-plate .speed {
   }
 
   .edition__actions {
-    margin-top: 4px;
     gap: 4px 6px;
   }
 }
@@ -2399,14 +2364,19 @@ html.no-plate .speed {
 /* In two columns the head's column is narrower than the word "Orchestration" at the heading's own
    size, in any window under about 1,200px wide: the word ran on over the labels of the diagram
    beside it. Here the heading is as large as its column lets that word be. The word is 7.3 times
-   as wide as the type is tall, so the type is at most 13.5 hundredths of the column's width. */
+   as wide as the type is tall, so the type is at most 13.5 hundredths of the column's width.
+   A browser that does not know the unit is not given the rule at all, and keeps the heading's own
+   size. Given it, such a browser could not turn it away on reading it (there is a var() in it),
+   and set the heading at the size of the text around it. */
 @media (min-width: 900px) {
-  .hub__head {
-    container-type: inline-size;
-  }
+  @supports (font-size: 1cqi) {
+    .hub__head {
+      container-type: inline-size;
+    }
 
-  .hub__head h2 {
-    font-size: min(var(--step-1), 13.5cqi);
+    .hub__head h2 {
+      font-size: min(var(--step-1), 13.5cqi);
+    }
   }
 }
 
@@ -3994,12 +3964,13 @@ button.bk__row:active {
 }
 
 .rules {
+  container-type: inline-size; /* for the two columns, below */
   margin-top: clamp(16px, 2.6vh, 42px);
 }
 
 .rules > li {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px clamp(20px, 4vw, 64px);
   align-items: baseline;
   padding: clamp(9px, 1.4vh, 21px) 0;
@@ -4050,18 +4021,19 @@ button.bk__row:active {
   box-shadow: inset 0 0 0 1px var(--hidden), 0 0 18px rgb(255 138 76 / 0.22);
 }
 
-/* A rule and its proof stand side by side only where each can keep to one line: from 1260px, which
-   takes in a 1280px screen with a scrollbar on it. There neither is let wrap, so every row is the
-   same height (the longest proof may run a few pixels into the margin just above 1260px). In
-   anything narrower the proof goes under its rule, which holds the rows level too: side by side,
-   some would wrap and some would not. */
-@media (max-width: 1259px) {
+/* A rule and its proof stand side by side only where each can keep to one line: where the list is
+   at least 73.25 times the size of the reader's text. At the usual size that is 1,172px, the list's
+   width in a window of 1,260px, which takes in a 1280px screen with a scrollbar on it. There
+   neither is let wrap, so every row is the same height (the longest proof may run a few pixels
+   into the margin at the narrowest). In anything narrower the proof goes under its rule, which
+   holds the rows level too: side by side, some would wrap and some would not. The measure is the
+   reader's text and not the window: with the text set larger the lines are longer, and in the
+   same window they ran into each other and off the edge of the sheet, where they were cut off. */
+@container (min-width: 73.25rem) {
   .rules > li {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   }
-}
 
-@media (min-width: 1260px) {
   .rule__claim,
   .rule__proof {
     white-space: nowrap;

@@ -7,12 +7,10 @@ import {
   PLATE,
   chooseSerial,
   deriveEdition,
-  editionNote,
   formatSerial,
   mintSerial,
   mintUnlike,
   secureRandomInt,
-  serialParts,
   stampFrom,
 } from './edition.js';
 import { ROOM, glintToward, seatBodies, showBodies } from './bodies.js';
@@ -44,7 +42,7 @@ const frontInk = front.getContext('2d');
 const slot = one('[data-plate-slot]');
 const bodiesLayer = one('.hero__bodies');
 const serialEl = one('[data-serial]');
-const noteEl = one('[data-edition-note]');
+const linkEl = one('[data-edition-link]');
 const redrawButton = one('[data-redraw]');
 const sealButton = one('[data-seal]');
 const copyButton = one('[data-copy]');
@@ -117,7 +115,6 @@ const LAST_KEY = 'cc-edition';
 let tempo = SPEED.normal;
 
 let edition = null;
-let origin = 'visit';
 let plate = null;
 let dominoRun = null;
 let stack = null;
@@ -190,34 +187,18 @@ function rememberEdition(serial) {
   }
 }
 
-function showEdition(serial, from) {
+function showEdition(serial) {
   edition = deriveEdition(serial);
-  origin = from;
   rememberEdition(edition.serial);
 
-  const { series, letters, digits } = serialParts(serial);
-  const digitSpans = [...digits].map((digit) => {
-    const span = document.createElement('span');
-    span.textContent = digit;
-    return span;
-  });
-  const group = (className, ...children) => {
-    const span = document.createElement('span');
-    span.className = className;
-    span.append(...children);
-    return span;
-  };
-  // The block that names the edition is unseen until there is one (css/site.css, ".edition"). It is
-  // shown before it is written in, so that a screen reader is told of the serial as it was before.
+  // The edition's block is unseen until there is an edition (css/site.css, ".edition"). It is shown
+  // before the serial is written in, so that a screen reader is told of it. The serial is said and
+  // not printed: the page shows the plate, and the plate is what differs from visit to visit.
   root.classList.add('has-edition');
-  serialEl.replaceChildren(
-    group('serial__part', series),
-    ' ',
-    group('serial__part', letters),
-    ' ',
-    group('serial__digits', ...digitSpans),
-  );
-  noteEl.textContent = editionNote(from);
+  serialEl.textContent = formatSerial(edition.serial);
+  // A link shown for copying by hand was the last edition's.
+  linkEl.hidden = true;
+  linkEl.textContent = '';
 
   const css = (rgb) => `rgb(${rgb.map((channel) => Math.round(channel * 255)).join(' ')})`;
   root.style.setProperty('--ink-a', css(edition.ink.a));
@@ -388,7 +369,7 @@ function measureWords(heroBox = hero.getBoundingClientRect()) {
   for (const block of copyBlocks) {
     const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      if (!node.data.trim()) continue;
+      if (!node.data.trim() || node.parentElement.closest('.visually-hidden')) continue;
       range.selectNodeContents(node);
       boxes.push(...range.getClientRects());
     }
@@ -803,7 +784,7 @@ async function redraw() {
   // Run the film backwards, quickly: the lines are taken up in the order they were laid.
   await revealTo(0, FILM.rewind * state.reveal.value, { ease: easeOut, paced: false });
   if (mine !== drawing) return; // Redraw was pressed again; that press carries on from here
-  showEdition(mintUnlike({ last: edition.serial, mint }), 'visit');
+  showEdition(mintUnlike({ last: edition.serial, mint }));
   // A fresh edition is no longer the one in the link.
   if (location.search) history.replaceState(history.state, '', location.pathname + location.hash);
   await revealTo(1, FILM.redraw);
@@ -899,9 +880,10 @@ async function copyLink() {
   } catch (error) {
     // The browser refused clipboard access. Show the link so it can be copied by hand.
     console.info('Clipboard unavailable:', error.name);
-    noteEl.textContent = link.href;
+    linkEl.textContent = link.href;
+    linkEl.hidden = false;
     const range = document.createRange();
-    range.selectNodeContents(noteEl);
+    range.selectNodeContents(linkEl);
     const selection = getSelection();
     selection.removeAllRanges();
     selection.addRange(range);
@@ -997,12 +979,12 @@ function boot() {
   if (hub) one('[data-hub-controls]').hidden = false;
   start('The Capitalcraft Books card', () => startBooks({ stage: one('[data-books]'), status: one('[data-books-status]') }));
 
-  showEdition(chosen.serial, chosen.origin);
+  showEdition(chosen.serial);
   layout();
   // The words are not always where layout() found them. They take their own width once the
   // typeface is in (the hero itself may not change size). They arrive by sliding up into place
-  // (css/site.css: "Arrival"), and are 18 px low until they have. Redraw writes a new serial,
-  // and Copy link changes what its button says.
+  // (css/site.css: "Arrival"), and are 18 px low until they have. Copy link changes what its
+  // button says, and shows the link itself where the browser will not copy it.
   document.fonts.ready.then(wordsMoved);
   hero.addEventListener('animationend', (event) => {
     if (event.animationName === 'arrive') wordsMoved();

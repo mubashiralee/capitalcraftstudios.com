@@ -60,7 +60,7 @@ colors:
 
 ## Typography
 
-Display titles carry tight negative tracking and wide Mona Sans stretch (`125%`) paired with crisp `tabular-nums lining-nums` across every ledger cell, invoice amount, timestamp, trial balance, domino counter, and edition serial. Body text stays at readable scale (`>= 17px` body / `14px` UI controls), while mobile and card labels maintain WCAG AA `>= 4.5:1` contrast without dimmed element-level `opacity` traps.
+Display titles carry tight negative tracking and wide Mona Sans stretch (`125%`) paired with crisp `tabular-nums lining-nums` across every ledger cell, invoice amount, timestamp, trial balance, and domino counter. Body text stays at readable scale (`>= 17px` body / `14px` UI controls), while mobile and card labels maintain WCAG AA `>= 4.5:1` contrast without dimmed element-level `opacity` traps.
 
 ```yaml
 typography:
@@ -163,10 +163,9 @@ components:
     backgroundColor: "{colors.daylight.surface}"
     textColor: "{colors.daylight.ink-soft}"
     typography: "{typography.body}"
-  edition-serial:
+  sheet-name:
     backgroundColor: "{colors.daylight.surface}"
     textColor: "{colors.daylight.accent}"
-    typography: "{typography.ledger-figure}"
   focus-ring-trigger:
     backgroundColor: "{colors.daylight.surface-raised}"
     textColor: "{colors.daylight.focus}"
