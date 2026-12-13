@@ -139,6 +139,11 @@ let drop = null; // this edition's drop: where its seal's stone is at each momen
 let drawing = 0; // counts redraws, so a newer press takes over from an older one
 let filmShown = 0; // where the film was at the last frame drawn
 let inFront = null; // the part of the front canvas that has the stone drawn in it, in its own pixels: [left, top, width, height]
+// Whether the reader has switched the lamp on during this visit. The edition's number and the count of
+// editions are printed round the plate in ink that only shows under UV, and a page can open under the
+// lamp (a phone set to dark mode, or a reader who chose UV last time). The first view prints no serial
+// and no count, in either light, so that ring is left blank until the reader turns the lamp on.
+let lampLitByHand = false;
 
 const view = { width: 1, height: 1, anchorX: 0, anchorY: 0, radius: 100, tilt: 0.95, ratio: 1 };
 const pointer = { x: 0, y: 0, active: false };
@@ -318,6 +323,7 @@ function engraveLegend() {
 }
 
 function engraveHiddenWords() {
+  if (!lampLitByHand) return; // blank until the reader turns the lamp on (lampLitByHand)
   const text = SITE.hiddenInscription
     .replace('{serial}', formatSerial(edition.serial))
     .replace('{count}', count);
@@ -950,6 +956,11 @@ function boot() {
   startLamp({
     buttons: all('[data-lamp]'),
     onChange(theme, { instant }) {
+      // The reader has turned the lamp on: the lettering in hidden ink can be printed round the plate.
+      if (theme === 'uv' && !lampLitByHand) {
+        lampLitByHand = true;
+        if (plate && edition) engraveHiddenWords();
+      }
       // The plate fades between the lights in its frame loop; for the spreading-light picture it jumps.
       if (instant) state.uv = theme === 'uv' ? 1 : 0;
       if (running) draw();
