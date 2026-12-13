@@ -10,6 +10,9 @@ import { deflateSync, inflateSync } from 'node:zlib';
 /** How many straight steps stand in for one curve. An icon's curves are a few pixels long. */
 const STEPS = 24;
 
+/** How many lines each pixel is read on, down the picture. */
+const LINES = 16;
+
 /**
  * The outlines of a path, each as a list of [x, y] points.
  * The path may use M, L, H, V, Q and Z (absolute) and nothing else: the steps a letter outline in
@@ -64,12 +67,12 @@ export function outlinesOf(d) {
 /**
  * How much of each pixel the outlines cover, filled as a browser fills a path ("nonzero": an
  * outline inside another is a hole when it runs the other way round).
- * Across a row the share is exact. Down the picture each pixel is read on `rows` lines.
+ * Across a row the share is exact. Down the picture each pixel is read on `LINES` lines.
  * @param {number[][][]} outlines  from `outlinesOf`, in pixels
  * @returns {Float64Array} `width * height` shares from 0 to 1, row by row
  */
-export function coverOf(outlines, width, height, rows = 16) {
-  for (const [name, size] of [['width', width], ['height', height], ['rows', rows]]) {
+export function coverOf(outlines, width, height) {
+  for (const [name, size] of [['width', width], ['height', height]]) {
     if (!Number.isInteger(size) || size < 1) throw new RangeError(`coverOf: the ${name} is a whole number of one or more, not ${size}`);
   }
   // Each side of each outline, closed back to its start. A level side crosses no line and is left out.
@@ -81,16 +84,16 @@ export function coverOf(outlines, width, height, rows = 16) {
     });
   }
   const cover = new Float64Array(width * height);
-  const share = 1 / rows;
-  for (let line = 0; line < height * rows; line += 1) {
-    const y = (line + 0.5) / rows;
+  const share = 1 / LINES;
+  for (let line = 0; line < height * LINES; line += 1) {
+    const y = (line + 0.5) / LINES;
     const crossings = [];
     for (const side of sides) {
       if (side.y0 <= y === side.y1 <= y) continue;
       crossings.push({ x: side.x0 + ((y - side.y0) * (side.x1 - side.x0)) / (side.y1 - side.y0), turn: side.turn });
     }
     crossings.sort((a, b) => a.x - b.x);
-    const row = Math.floor(line / rows) * width;
+    const row = Math.floor(line / LINES) * width;
     let turns = 0;
     for (let at = 0; at < crossings.length - 1; at += 1) {
       turns += crossings[at].turn;
