@@ -382,7 +382,8 @@ export function startSheets({ main, top, foot = null }) {
   // for the length of that key press no sheet is hidden, and the browser finds the control before by
   // itself. The handler above brings its sheet into view, and then the hiding goes back on whatever
   // is still out of sight. Only the attribute is lifted. The record `update` keeps is left alone, so
-  // nothing that rests on a covered sheet is told it has been uncovered when it has not.
+  // nothing that rests on a covered sheet is told it has been uncovered when it has not. Option may
+  // be held as well: as Safari comes, Option+Shift+Tab is its way back through links and buttons.
   let lifted = [];
   const settle = () => {
     if (lifted.length === 0) return;
@@ -391,7 +392,7 @@ export function startSheets({ main, top, foot = null }) {
     lifted = [];
   };
   document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Tab' || !event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+    if (event.key !== 'Tab' || !event.shiftKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
     settle();
     lifted = sheets.filter((sheet) => sheet.covered);
     for (const sheet of lifted) sheet.el.removeAttribute('data-covered');

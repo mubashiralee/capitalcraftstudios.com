@@ -668,7 +668,7 @@ h3 {
   position: relative;
   isolation: isolate;
   display: grid;
-  min-height: max(100svh, 640px);
+  min-height: max(100svh, 600px);
   overflow: clip;
 }
 
@@ -766,8 +766,8 @@ html:not(.has-plate) .hero__front {
   grid-column: 1 / span 7;
   grid-row: 1;
   align-self: center;
-  /* The air under the buttons is the first thing a shallow window gives up: all of it by 657px high. */
-  padding-bottom: clamp(0px, min(6vh, 22.2vh - 146px), 72px);
+  /* The air under the buttons is the first thing a shallow window gives up, down to 16px by 730px high. */
+  padding-bottom: clamp(16px, min(6vh, 22.2vh - 146px), 72px);
 }
 
 h1 {
@@ -778,6 +778,14 @@ h1 {
 h1 .line {
   display: block;
   width: fit-content; /* each line as wide as its own word, not as the longest: see ".hero__copy > *" */
+}
+
+/* Under about 705px of window height the headline gives up size, so that the buttons keep 16px of
+   air above the edition and the hero fits its window down to 600px high. */
+@media (min-width: 900px) {
+  .hero__copy h1 {
+    font-size: min(var(--step-0), max(3.75rem, min(27.5vh - 98px, 37vh - 160px)));
+  }
 }
 
 .lede {
@@ -1398,7 +1406,7 @@ html.no-plate .speed {
 .has-stack .hero {
   top: 0;
   scroll-margin-top: 0;
-  min-height: max(100svh, 640px);
+  min-height: max(100svh, 600px);
   border-radius: 0;
   box-shadow: none;
 }
